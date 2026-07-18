@@ -9,6 +9,8 @@ from sklearn.metrics import average_precision_score, roc_auc_score
 from .config import TrainingConfig
 from .modeling import ModelBundle, train_model
 
+HYBRID_MODEL_WEIGHT = 0.25
+
 
 @dataclass(frozen=True)
 class BacktestPolicy:
@@ -78,37 +80,29 @@ def temporal_train_holdout(
 
 
 def rules_baseline_score(frame: pd.DataFrame) -> np.ndarray:
-    """Return a transparent rules score used as an operational benchmark."""
+    """Score a transparent five-rule legacy referral policy."""
 
     required = {
         "days_to_report",
         "body_shop_distance_km",
         "claim_amount",
         "repair_estimate",
-        "coverage_limit",
         "prior_claims",
-        "policy_tenure_months",
         "police_report",
-        "channel",
     }
     missing = required - set(frame.columns)
     if missing:
         raise ValueError(f"Missing required columns: {', '.join(sorted(missing))}")
 
     estimate = frame["repair_estimate"].astype(float).clip(lower=1.0)
-    limit = frame["coverage_limit"].astype(float).clip(lower=1.0)
-    raw = (
-        1.15 * frame["days_to_report"].ge(7).astype(float)
-        + 0.55 * frame["days_to_report"].ge(14).astype(float)
-        + 1.00 * frame["body_shop_distance_km"].ge(30).astype(float)
-        + 1.30 * frame["claim_amount"].astype(float).gt(estimate * 1.20).astype(float)
-        + 0.75 * frame["prior_claims"].ge(2).astype(float)
-        + 0.70 * frame["policy_tenure_months"].le(6).astype(float)
-        + 0.60 * (~frame["police_report"].astype(bool)).astype(float)
-        + 0.80 * frame["claim_amount"].astype(float).div(limit).ge(0.50).astype(float)
-        + 0.30 * frame["channel"].eq("partner").astype(float)
+    rule_count = (
+        frame["days_to_report"].ge(14).astype(float)
+        + frame["body_shop_distance_km"].ge(35).astype(float)
+        + frame["claim_amount"].astype(float).gt(estimate * 1.25).astype(float)
+        + frame["prior_claims"].ge(2).astype(float)
+        + (~frame["police_report"].astype(bool)).astype(float)
     )
-    return (1.0 / (1.0 + np.exp(-(raw.to_numpy(dtype=float) - 2.6)))).clip(
+    return (1.0 / (1.0 + np.exp(-(rule_count.to_numpy(dtype=float) - 2.3)))).clip(
         0.001, 0.999
     )
 
@@ -195,7 +189,7 @@ def run_temporal_backtest(
     policy: BacktestPolicy | None = None,
     seed: int = 42,
 ) -> TemporalBacktestResult:
-    """Compare ClaimForge with rules, random selection, and an oracle out of time."""
+    """Compare a rules-plus-ML policy with rules, ML-only, random, and oracle baselines."""
 
     policy = policy or BacktestPolicy()
     policy.validate()
@@ -205,7 +199,12 @@ def run_temporal_backtest(
     bundle = train_model(train, config=training_config, seed=seed)
     model_scores = bundle.predict_proba(holdout)
     rule_scores = rules_baseline_score(holdout)
+    hybrid_scores = (
+        HYBRID_MODEL_WEIGHT * model_scores
+        + (1 - HYBRID_MODEL_WEIGHT) * rule_scores
+    )
 
+    hybrid_selected = _top_value_indices(holdout, hybrid_scores, policy)
     model_selected = _top_value_indices(holdout, model_scores, policy)
     rules_selected = _top_value_indices(holdout, rule_scores, policy)
     fraud_amount = (
@@ -218,7 +217,18 @@ def run_temporal_backtest(
 
     summary = pd.DataFrame(
         [
-            _realized_metrics(holdout, model_selected, strategy="ClaimForge", policy=policy),
+            _realized_metrics(
+                holdout,
+                hybrid_selected,
+                strategy="ClaimForge hybrid",
+                policy=policy,
+            ),
+            _realized_metrics(
+                holdout,
+                model_selected,
+                strategy="ML-only challenger",
+                policy=policy,
+            ),
             _realized_metrics(
                 holdout, rules_selected, strategy="rules baseline", policy=policy
             ),
@@ -228,7 +238,9 @@ def run_temporal_backtest(
             ),
         ]
     )
-    model_row = summary.loc[summary["strategy"].eq("ClaimForge")].iloc[0]
+    claimforge_row = summary.loc[
+        summary["strategy"].eq("ClaimForge hybrid")
+    ].iloc[0]
     rules_row = summary.loc[summary["strategy"].eq("rules baseline")].iloc[0]
     random_row = summary.loc[summary["strategy"].eq("random average")].iloc[0]
     summary["incremental_value_vs_rules"] = (
@@ -241,8 +253,11 @@ def run_temporal_backtest(
     scored = holdout.copy()
     scored["model_probability"] = model_scores
     scored["rules_probability"] = rule_scores
+    scored["hybrid_probability"] = hybrid_scores
+    scored["hybrid_selected"] = False
     scored["model_selected"] = False
     scored["rules_selected"] = False
+    scored.loc[hybrid_selected, "hybrid_selected"] = True
     scored.loc[model_selected, "model_selected"] = True
     scored.loc[rules_selected, "rules_selected"] = True
 
@@ -252,11 +267,14 @@ def run_temporal_backtest(
             float(average_precision_score(holdout["fraud_label"], model_scores)), 6
         ),
         "fraud_rate": round(float(holdout["fraud_label"].mean()), 6),
-        "model_incremental_value_vs_rules": round(
-            float(model_row["realized_net_value"] - rules_row["realized_net_value"]), 2
+        "hybrid_model_weight": HYBRID_MODEL_WEIGHT,
+        "claimforge_incremental_value_vs_rules": round(
+            float(claimforge_row["realized_net_value"] - rules_row["realized_net_value"]),
+            2,
         ),
-        "model_incremental_value_vs_random": round(
-            float(model_row["realized_net_value"] - random_row["realized_net_value"]), 2
+        "claimforge_incremental_value_vs_random": round(
+            float(claimforge_row["realized_net_value"] - random_row["realized_net_value"]),
+            2,
         ),
     }
     return TemporalBacktestResult(
