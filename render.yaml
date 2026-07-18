@@ -1,0 +1,28 @@
+services:
+  - type: web
+    name: claimforge-api
+    runtime: docker
+    plan: starter
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    dockerCommand: uvicorn claimforge.service:app --host 0.0.0.0 --port $PORT
+    autoDeployTrigger: checksPass
+    healthCheckPath: /health
+    envVars:
+      - key: CLAIMFORGE_MODEL_PATH
+        value: /app/artifacts/model.joblib
+      - key: CLAIMFORGE_API_KEY
+        sync: false
+
+  - type: web
+    name: claimforge-dashboard
+    runtime: docker
+    plan: starter
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    dockerCommand: streamlit run app/dashboard.py --server.address=0.0.0.0 --server.port=$PORT
+    autoDeployTrigger: checksPass
+    healthCheckPath: /_stcore/health
+    envVars:
+      - key: CLAIMFORGE_MODEL_PATH
+        value: /app/artifacts/model.joblib
