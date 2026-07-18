@@ -6,6 +6,7 @@ from pathlib import Path
 import pandas as pd
 import typer
 
+from .backtest_reporting import write_backtest_report
 from .backtesting import BacktestPolicy, run_temporal_backtest
 from .config import load_config
 from .data import generate_claims
@@ -105,7 +106,7 @@ def backtest(
     recovery_rate: float = typer.Option(0.55, min=0, max=1),
     seed: int = 42,
 ) -> None:
-    """Run an out-of-time value backtest against rules and random baselines."""
+    """Run an out-of-time value backtest against operational baselines."""
     frame = pd.read_csv(data)
     policy = BacktestPolicy(
         capacity=capacity,
@@ -116,6 +117,7 @@ def backtest(
     output_dir.mkdir(parents=True, exist_ok=True)
     result.strategy_summary.to_csv(output_dir / "strategy_summary.csv", index=False)
     result.scored_holdout.to_csv(output_dir / "scored_holdout.csv", index=False)
+    write_backtest_report(result, output_dir / "backtest_report.html")
     metadata = {
         "cutoff_date": result.cutoff_date,
         "train_rows": result.train_rows,
@@ -176,6 +178,7 @@ def demo(
     backtest_result.scored_holdout.to_csv(
         output_dir / "backtest_holdout.csv", index=False
     )
+    write_backtest_report(backtest_result, output_dir / "backtest_report.html")
     write_json_artifact(
         {
             "cutoff_date": backtest_result.cutoff_date,
@@ -194,6 +197,7 @@ def demo(
 
     delivery_package = [
         "executive_report.html",
+        "backtest_report.html",
         "model_manifest.json",
         "capacity_frontier.csv",
         "lift_table.csv",
