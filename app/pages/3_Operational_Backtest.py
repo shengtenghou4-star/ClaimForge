@@ -29,8 +29,12 @@ st.caption(
 
 with st.sidebar:
     st.header("Backtest policy")
-    capacity = st.number_input("Review capacity", min_value=25, max_value=1_000, value=200, step=25)
-    review_cost = st.number_input("Review cost", min_value=0.0, value=85.0, step=5.0)
+    capacity = st.number_input(
+        "Review capacity", min_value=25, max_value=1_000, value=200, step=25
+    )
+    review_cost = st.number_input(
+        "Review cost", min_value=0.0, value=85.0, step=5.0
+    )
     recovery_rate = st.slider("Recovery rate", 0.0, 1.0, 0.55, 0.05)
     holdout_fraction = st.slider("Out-of-time holdout", 0.10, 0.50, 0.25, 0.05)
 
@@ -114,17 +118,21 @@ with right:
         title="Fraud amount captured",
         labels={"strategy": "Strategy", "fraud_amount_capture": "Amount capture"},
     )
+    capture_chart.update_yaxes(tickformat=".0%")
     st.plotly_chart(capture_chart, use_container_width=True)
 
 st.subheader("Strategy evidence")
+display_summary = summary.copy()
+percentage_columns = ["precision", "fraud_case_capture", "fraud_amount_capture"]
+display_summary[percentage_columns] = display_summary[percentage_columns] * 100
 st.dataframe(
-    summary,
+    display_summary,
     hide_index=True,
     use_container_width=True,
     column_config={
-        "precision": st.column_config.NumberColumn(format="%.1%%"),
-        "fraud_case_capture": st.column_config.NumberColumn(format="%.1%%"),
-        "fraud_amount_capture": st.column_config.NumberColumn(format="%.1%%"),
+        "precision": st.column_config.NumberColumn(format="%.1f%%"),
+        "fraud_case_capture": st.column_config.NumberColumn(format="%.1f%%"),
+        "fraud_amount_capture": st.column_config.NumberColumn(format="%.1f%%"),
         "realized_net_value": st.column_config.NumberColumn(format="$%.0f"),
         "net_value_per_review": st.column_config.NumberColumn(format="$%.0f"),
         "incremental_value_vs_rules": st.column_config.NumberColumn(format="$%.0f"),
