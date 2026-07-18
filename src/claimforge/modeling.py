@@ -28,7 +28,7 @@ from sklearn.preprocessing import OneHotEncoder, StandardScaler
 from .config import TrainingConfig
 from .features import CATEGORICAL_FEATURES, NUMERIC_FEATURES, TARGET_COLUMN, engineer_features
 
-MODEL_VERSION = "claimforge-hgb-v1"
+MODEL_VERSION = "claimforge-hgb-v2"
 
 
 @dataclass
@@ -155,6 +155,8 @@ def train_model(
     config: TrainingConfig | None = None,
     seed: int = 42,
 ) -> ModelBundle:
+    """Validate a champion model, select its threshold, then refit on all available data."""
+
     config = config or TrainingConfig()
     if TARGET_COLUMN not in frame.columns:
         raise ValueError(f"Training data must include '{TARGET_COLUMN}'")
@@ -169,20 +171,31 @@ def train_model(
         random_state=seed,
         stratify=y,
     )
-    pipeline = _pipeline(config, seed)
-    pipeline.fit(x_train, y_train)
-    probabilities = pipeline.predict_proba(x_valid)[:, 1]
+
+    validation_pipeline = _pipeline(config, seed)
+    validation_pipeline.fit(x_train, y_train)
+    validation_probabilities = validation_pipeline.predict_proba(x_valid)[:, 1]
     threshold = _optimal_threshold(
         y_valid,
-        probabilities,
+        validation_probabilities,
         config.false_negative_cost,
         config.false_positive_cost,
     )
+    metrics = _metrics(y_valid, validation_probabilities, threshold)
+    top_features = _feature_importance(
+        validation_pipeline,
+        x_valid,
+        y_valid,
+        seed=seed,
+    )
+
+    production_pipeline = _pipeline(config, seed)
+    production_pipeline.fit(x, y)
     return ModelBundle(
-        pipeline=pipeline,
+        pipeline=production_pipeline,
         threshold=threshold,
-        metrics=_metrics(y_valid, probabilities, threshold),
-        top_features=_feature_importance(pipeline, x_valid, y_valid, seed=seed),
+        metrics=metrics,
+        top_features=top_features,
         created_at=datetime.now(UTC).isoformat(),
     )
 
