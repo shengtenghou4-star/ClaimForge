@@ -39,9 +39,45 @@ class ClaimInput(BaseModel):
         return self
 
 
+class ReasonCode(BaseModel):
+    code: str
+    description: str
+    evidence: str
+    severity: float = Field(ge=0, le=1)
+
+
 class ScoreResponse(BaseModel):
     fraud_probability: float
     decision: Literal["review", "clear"]
     threshold: float
     risk_band: Literal["low", "medium", "high", "critical"]
     model_version: str
+    expected_recovery: float = 0.0
+    expected_net_value: float = 0.0
+    reason_codes: list[ReasonCode] = Field(default_factory=list)
+
+
+class PortfolioPolicyInput(BaseModel):
+    capacity: int = Field(default=500, ge=1, le=5_000)
+    review_cost: float = Field(default=85.0, ge=0, le=100_000)
+    recovery_rate: float = Field(default=0.55, ge=0, le=1)
+    minimum_probability: float = Field(default=0.05, ge=0, le=1)
+
+
+class PortfolioAnalysisRequest(BaseModel):
+    claims: list[ClaimInput] = Field(min_length=1, max_length=5_000)
+    policy: PortfolioPolicyInput = Field(default_factory=PortfolioPolicyInput)
+
+
+class PortfolioAnalysisResponse(BaseModel):
+    model_version: str
+    threshold: float
+    claims_scored: int
+    review_count: int
+    expected_recovery: float
+    review_cost: float
+    expected_net_value: float
+    expected_recovery_capture: float
+    top_claims: list[dict[str, object]]
+    segment_summary: list[dict[str, object]]
+    stress_summary: list[dict[str, object]]
