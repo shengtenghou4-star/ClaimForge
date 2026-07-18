@@ -50,8 +50,11 @@ jobs:
           name: claimforge-pilot-package
           path: |
             artifacts/executive_report.html
+            artifacts/backtest_report.html
             artifacts/model_manifest.json
             artifacts/metrics.json
+            artifacts/backtest_metrics.json
+            artifacts/backtest_summary.csv
             artifacts/lift_table.csv
             artifacts/capacity_frontier.csv
 
