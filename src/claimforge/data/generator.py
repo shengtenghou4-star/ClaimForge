@@ -34,6 +34,9 @@ def generate_claims(
 
     rng = np.random.default_rng(seed)
     idx = np.arange(n_rows)
+    claim_dates = pd.Timestamp("2023-01-01") + pd.to_timedelta(
+        rng.integers(0, 1_096, n_rows), unit="D"
+    )
 
     customer_age = np.clip(rng.normal(43, 14, n_rows).round(), 18, 88).astype(int)
     vehicle_age = np.clip(rng.gamma(2.1, 3.0, n_rows).round(), 0, 28).astype(int)
@@ -99,7 +102,6 @@ def generate_claims(
     )
     body_shop_distance = np.clip(rng.gamma(2.0, 7.5, n_rows), 0.2, 180).round(2)
 
-    # Hidden suspicious behavior, injected before label generation.
     suspicious = rng.random(n_rows) < (fraud_base_rate * 1.35)
     claim_amount[suspicious] = np.minimum(
         coverage_limit[suspicious],
@@ -137,6 +139,7 @@ def generate_claims(
         {
             "claim_id": [f"CLM-{seed:03d}-{i:07d}" for i in idx],
             "policy_id": [f"POL-{(i * 2654435761 + seed) % 2_000_003:07d}" for i in idx],
+            "claim_date": claim_dates.strftime("%Y-%m-%d"),
             "policy_tenure_months": tenure,
             "customer_age": customer_age,
             "vehicle_age": vehicle_age,
