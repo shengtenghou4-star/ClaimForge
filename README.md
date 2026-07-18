@@ -4,54 +4,77 @@
 ![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12-blue)
 ![FastAPI](https://img.shields.io/badge/API-FastAPI-009688)
 ![Streamlit](https://img.shields.io/badge/UI-Streamlit-FF4B4B)
+![Docker](https://img.shields.io/badge/deploy-Docker-2496ED)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
-**Pilot-ready insurance fraud, claims risk, investigation economics, reserving, and portfolio stress intelligence.**
+**Pilot-ready insurance claims decision intelligence: fraud scoring, investigation economics, out-of-time validation, portfolio stress, reserving, governance, API serving, and executive reporting.**
 
-ClaimForge turns raw motor-claim records into calibrated fraud scores, human-readable reason codes, a capacity-constrained investigation queue, segment loss diagnostics, chain-ladder reserves, downside stress scenarios, model-governance artifacts, a typed API, and a client-ready executive report.
+ClaimForge answers one operating question:
 
-> The core product decision is simple: with limited investigators, which claims should be reviewed first, and how much value should that decision create?
+> With limited investigators, which claims should be reviewed first, and how much value should that decision create?
 
-The repository runs locally without external data, paid APIs, or hidden services. Synthetic data demonstrates the complete system design; it does not claim production fraud performance.
+It converts motor-claim records into explainable risk scores, a capacity-constrained investigation queue, expected recovery, segment loss diagnostics, stress scenarios, reserves, governed model artifacts, and client-ready reports.
 
-## Start here
+The repository runs locally without private data, paid APIs, or hidden services. The seeded synthetic portfolio proves the complete system design; it does **not** claim production fraud performance.
 
-### Hiring manager or interviewer
+## Five-minute proof
 
-1. Read the [technical case study](docs/CASE_STUDY.md).
-2. Review the [seven-minute demo script](docs/DEMO_SCRIPT.md).
-3. Open the [interview guide](docs/INTERVIEW_GUIDE.md).
-4. Run `claimforge demo --rows 12000` and open `artifacts/executive_report.html`.
+```bash
+python -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+pip install -e ".[dev,dashboard]"
+claimforge demo --rows 12000
+```
 
-### Claims leader or pilot buyer
+Open:
 
-1. Read the [commercial playbook](docs/COMMERCIAL_PLAYBOOK.md).
-2. Launch the **Executive Business Case** dashboard page.
-3. Change investigation capacity, review cost, and recovery rate.
-4. Download the self-contained executive report.
+- `artifacts/executive_report.html`
+- `artifacts/backtest_report.html`
+- `artifacts/model_manifest.json`
 
-### Engineer or reviewer
+Then launch the product:
 
-1. Inspect `src/claimforge/decisioning.py`, `service.py`, and `governance.py`.
-2. Run the test and smoke gates.
-3. Review the [deployment guide](docs/DEPLOYMENT.md) and [security policy](SECURITY.md).
+```bash
+streamlit run app/dashboard.py
+uvicorn claimforge.service:app --reload
+```
 
-## Why this is more than a fraud notebook
+- Dashboard: `http://localhost:8501`
+- API documentation: `http://localhost:8000/docs`
 
-Most fraud demos stop at a classifier and an accuracy score. ClaimForge treats machine learning as one component in a governed operating system:
+## Representative seeded result
 
-- **Detection:** rank claims by fraud probability.
-- **Economics:** optimize thresholds using asymmetric business costs.
-- **Severity:** combine probability with claim amount and recovery assumptions.
-- **Capacity:** select the highest-value investigations under a hard staffing limit.
-- **Validation:** measure lift, calibration, amount capture, and realized net value.
-- **Explainability:** attach operational reason codes to individual claims.
-- **Portfolio risk:** analyze segment loss ratios and modeled fraud leakage.
-- **Actuarial analytics:** generate paid triangles and estimate reserves with chain ladder.
-- **Stress testing:** model severity inflation, frequency shock, fraud leakage, and combined downside.
-- **Governance:** produce quality gates, approval checks, schema fingerprints, and model manifests.
-- **Serving:** expose single, batch, and portfolio decisions through a typed API.
-- **Delivery:** generate an executive HTML report that can be opened without Python.
+One reproducible 12,000-claim run with seed `42` produced:
+
+| Evidence | Result |
+|---|---:|
+| Random validation ROC-AUC | 0.741 |
+| Strict out-of-time ROC-AUC | 0.762 |
+| Hybrid realized value at 200 reviews | $503,131 |
+| Incremental value versus rules | +$29,341 |
+| Incremental value versus random selection | +$467,693 |
+| Fraud amount captured at 200 reviews | 67.9% |
+| Full-portfolio expected queue net value | $4.25M |
+| Chain-ladder indicated reserve | $2.10M |
+
+These are synthetic demonstration results. Re-estimate every metric on approved client data before making an operating decision.
+
+## Why this project is different
+
+A classifier is only one component. ClaimForge includes the complete decision workflow:
+
+- **Data contract:** required fields, financial consistency, duplicate checks, finite values, schema fingerprint.
+- **Feature engineering:** claim severity ratios, reporting delay, policy tenure, repair gaps, corroboration, prior history, nonlinear interactions.
+- **Modeling:** class-balanced histogram gradient boosting, cost-sensitive threshold selection, probability metrics, permutation importance.
+- **Production refit:** validate on a held-out split, preserve the selected threshold, then refit the production pipeline on all available training rows.
+- **Hybrid champion:** retain a transparent five-rule referral policy and add a measured 25% ML component.
+- **Out-of-time backtest:** train on earlier claims and compare later-period realized value against ML-only, rules, random, and oracle strategies.
+- **Investigation economics:** rank by expected recovery less manual-review cost under a hard capacity limit.
+- **Portfolio analytics:** segment loss ratios, modeled fraud leakage, severity inflation, frequency shock, combined downside.
+- **Actuarial analytics:** paid-loss triangle generation and chain-ladder reserve estimation.
+- **Governance:** model approval gate, data-quality gate, intended use, prohibited use, version, threshold, lineage metadata.
+- **Serving:** typed single, batch, and portfolio APIs with optional API-key protection.
+- **Delivery:** interactive command center, recruiter-facing product site, executive report, temporal backtest report, case study, commercial playbook, and deployment package.
 
 ## System architecture
 
@@ -59,103 +82,125 @@ Most fraud demos stop at a classifier and an accuracy score. ClaimForge treats m
 flowchart LR
     A[Claims Intake] --> B[Data Quality Gate]
     B --> C[Feature Engineering]
-    C --> D[Cost-Sensitive ML Pipeline]
-    D --> E[Versioned Model Bundle]
-    E --> F[Single and Batch API]
-    E --> G[Streamlit Command Center]
-    E --> H[Decision Economics]
-    H --> I[Capacity-Constrained Queue]
-    I --> J[Expected Recovery and Net Value]
-    E --> K[Lift Calibration and Threshold Frontiers]
-    E --> L[Segment Risk and Stress Tests]
-    L --> M[Executive HTML Report]
-    J --> M
-    K --> M
-    E --> N[Model Manifest and Approval Gate]
-    N --> M
+    C --> D[Rules Baseline]
+    C --> E[ML Challenger]
+    D --> F[Rules plus ML Champion]
+    E --> F
+    F --> G[Expected Value Queue]
+    G --> H[Capacity and Staffing Decision]
+    F --> I[Out-of-Time Backtest]
+    F --> J[Segment Risk and Stress]
+    J --> K[Executive Reports]
+    I --> K
+    F --> L[FastAPI and Streamlit]
+    F --> M[Model Manifest and Monitoring]
 ```
-
-## Representative seeded demo
-
-A representative 12,000-row seeded run has produced approximately:
-
-| Output | Representative result |
-|---|---:|
-| Validation ROC-AUC | 0.73 |
-| Claims analyzed | 12,000 |
-| Capacity-constrained queue | 500 claims |
-| Modeled queue net value | $2.8M |
-| Chain-ladder indicated reserve | $2.1M |
-
-Results can change as the generator, model, and assumptions evolve. These figures describe synthetic demonstration data.
 
 ## Product surfaces
 
 ### Streamlit command center
 
-The main dashboard includes:
+The application includes:
 
-- portfolio command center;
-- investigation queue;
-- segment risk;
-- stress lab;
-- reserve lab;
-- interactive claim scoring;
-- model governance card.
-
-Two additional pages make the project commercially and professionally presentable:
-
-- **Executive Business Case:** capacity frontier, recovery economics, operating recommendation, and downloadable report;
-- **Model Diagnostics:** gains, lift, calibration, threshold economics, and validation tables.
+1. **Portfolio Command Center** — volume, fraud exposure, metrics, and daily action queue.
+2. **Investigation Queue** — review cost, recovery rate, capacity, reason codes, expected net value.
+3. **Segment Risk** — regional, channel, vehicle, and coverage performance.
+4. **Stress Lab** — severity, frequency, fraud leakage, and combined downside.
+5. **Reserve Lab** — paid-loss triangles, development factors, projected ultimate, indicated reserve.
+6. **Claim Scorer** — interactive individual claim decision.
+7. **Model Governance** — version, threshold, metrics, importance, and downloadable evidence.
+8. **Executive Business Case** — staffing frontier and report download.
+9. **Model Diagnostics** — lift, cumulative gains, calibration, and threshold economics.
+10. **Operational Backtest** — strict later-period comparison of champion and baselines.
 
 ### FastAPI service
 
-Endpoints:
-
 | Method | Endpoint | Purpose |
 |---|---|---|
-| GET | `/health` | Platform readiness probe |
+| GET | `/health` | Model readiness probe |
 | GET | `/version` | Service version |
-| GET | `/model-card` | Governance metadata and validation metrics |
+| GET | `/model-card` | Governance metadata and validation evidence |
 | POST | `/score` | Explainable single-claim scoring |
 | POST | `/score/batch` | Batch scoring up to 5,000 claims |
-| POST | `/portfolio/analyze` | Queue economics, segment summary, and stress analysis |
+| POST | `/portfolio/analyze` | Investigation economics, segments, and stress analysis |
 
-Protected endpoints can require an `X-API-Key` by setting `CLAIMFORGE_API_KEY`. Responses include request IDs and processing-time headers.
+Set `CLAIMFORGE_API_KEY` to protect decision endpoints with `X-API-Key`. Responses also carry request IDs and processing-time headers.
 
-### Executive report
-
-`claimforge demo` creates `artifacts/executive_report.html`, a self-contained deliverable with:
-
-- executive recommendation;
-- model and economic KPIs;
-- lift and calibration tables;
-- top investigation queue;
-- segment concentration;
-- stress losses;
-- model and data governance gates;
-- commercial interpretation and limitations.
-
-## Quickstart
-
-### 1. Install
+Example:
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate        # Windows: .venv\Scripts\activate
-pip install -e ".[dev,dashboard]"
+curl -X POST http://localhost:8000/score \
+  -H "Content-Type: application/json" \
+  --data @examples/sample_claim.json
 ```
 
-### 2. Build the complete pilot package
+Representative response:
+
+```json
+{
+  "fraud_probability": 0.74,
+  "decision": "review",
+  "threshold": 0.30,
+  "risk_band": "critical",
+  "model_version": "claimforge-hgb-v2",
+  "expected_recovery": 5780.50,
+  "expected_net_value": 5695.50,
+  "reason_codes": [
+    {
+      "code": "weak_corroboration",
+      "description": "The claim has limited independent corroboration.",
+      "evidence": "no witness and no police report",
+      "severity": 0.85
+    }
+  ]
+}
+```
+
+### CLI
 
 ```bash
+# Create a dated synthetic portfolio
+claimforge generate --rows 20000 --output data/generated/claims.csv
+
+# Train, validate, refit, and persist the model
+claimforge train \
+  --data data/generated/claims.csv \
+  --output artifacts/model.joblib \
+  --config config/default.yaml
+
+# Run a strict out-of-time strategy comparison
+claimforge backtest \
+  --data data/generated/claims.csv \
+  --capacity 200 \
+  --output-dir artifacts/backtest
+
+# Validate an incoming file
+claimforge quality-gate --data data/generated/claims.csv
+
+# Score one claim
+claimforge score examples/sample_claim.json
+
+# Regenerate the executive report under new economics
+claimforge report \
+  --data artifacts/scored_claims.csv \
+  --model artifacts/model.joblib \
+  --review-cost 100 \
+  --recovery-rate 0.60
+
+# Produce the full commercial demonstration package
 claimforge demo --rows 12000
 ```
 
-Generated outputs:
+## Delivery package
+
+`claimforge demo` creates:
 
 ```text
 artifacts/
+├── backtest_holdout.csv
+├── backtest_metrics.json
+├── backtest_report.html
+├── backtest_summary.csv
 ├── calibration_table.csv
 ├── capacity_frontier.csv
 ├── executive_report.html
@@ -170,110 +215,11 @@ artifacts/
 └── stress_test.csv
 ```
 
-### 3. Launch the dashboard
-
-```bash
-streamlit run app/dashboard.py
-```
-
-The dashboard bootstraps demo artifacts when necessary.
-
-### 4. Launch the API
-
-```bash
-uvicorn claimforge.service:app --reload
-```
-
-Interactive OpenAPI documentation is available at `http://localhost:8000/docs`.
-
-### 5. Run the product smoke test
-
-```bash
-python scripts/smoke_test.py
-```
-
-## CLI
-
-```bash
-# Generate a synthetic claims portfolio
-claimforge generate --rows 20000 --output data/generated/claims.csv
-
-# Train and persist the model bundle
-claimforge train \
-  --data data/generated/claims.csv \
-  --output artifacts/model.joblib \
-  --config config/default.yaml
-
-# Score one claim
-claimforge score examples/sample_claim.json
-
-# Validate an incoming file against the data contract
-claimforge quality-gate --data data/generated/claims.csv
-
-# Regenerate an executive report with different economics
-claimforge report \
-  --data artifacts/scored_claims.csv \
-  --model artifacts/model.joblib \
-  --review-cost 100 \
-  --recovery-rate 0.60
-
-# Produce the full pilot package
-claimforge demo --rows 12000 --output-dir artifacts
-```
-
-## API examples
-
-Score one claim:
-
-```bash
-curl -X POST http://localhost:8000/score \
-  -H "Content-Type: application/json" \
-  --data @examples/sample_claim.json
-```
-
-Representative response:
-
-```json
-{
-  "fraud_probability": 0.741822,
-  "decision": "review",
-  "threshold": 0.315,
-  "risk_band": "critical",
-  "model_version": "claimforge-hgb-v1",
-  "expected_recovery": 5792.22,
-  "expected_net_value": 5707.22,
-  "reason_codes": [
-    {
-      "code": "weak_corroboration",
-      "description": "The claim has limited independent corroboration.",
-      "evidence": "no witness and no police report",
-      "severity": 0.85
-    }
-  ]
-}
-```
-
-Analyze a portfolio:
-
-```json
-{
-  "claims": [
-    { "...": "one or more valid ClaimInput objects" }
-  ],
-  "policy": {
-    "capacity": 500,
-    "review_cost": 85,
-    "recovery_rate": 0.55,
-    "minimum_probability": 0.05
-  }
-}
-```
-
-The response returns queue economics, up to 100 prioritized claims, segment summaries, and stress scenarios.
+The HTML reports are self-contained and can be opened by a hiring manager or pilot client without Python.
 
 ## Decision economics
 
-A fraud probability is not yet a business decision.
+Expected operating value:
 
 ```text
 expected recovery
@@ -283,40 +229,35 @@ expected net value
 = expected recovery − investigation cost
 ```
 
-For validation with known outcomes:
+Realized out-of-time value:
 
 ```text
 realized net value
-= captured fraudulent claim amount × recovery rate
-− investigations × review cost
+= captured confirmed-fraud amount × recovery rate
+− selected investigations × review cost
 ```
 
-ClaimForge exposes:
+The platform exposes threshold, capacity, amount-capture, and net-value frontiers instead of hiding business assumptions inside one model score.
 
-- threshold frontier;
-- capacity frontier;
-- value per review;
-- fraud and amount capture;
-- cumulative gains and lift;
-- probability calibration.
+## Validation philosophy
 
-## Governance
+The champion is a conservative rules-plus-ML policy:
 
-Every pilot package includes:
+```text
+hybrid score = 75% transparent rules + 25% ML probability
+```
 
-- model version and creation timestamp;
-- operating threshold;
-- validation metrics;
-- global feature importance;
-- schema fingerprint;
-- data-quality gate;
-- model approval gate;
-- intended use;
-- prohibited use.
+The project keeps five strategies visible:
 
-The API and report explicitly define the system as human decision support. Automatic claim denial is outside the intended use.
+- ClaimForge hybrid champion;
+- ML-only challenger;
+- legacy rules baseline;
+- random selection benchmark;
+- oracle upper bound.
 
-## Testing and CI
+A negative result against rules is reported directly. That means the challenger has not earned replacement. The correct next action is feature review, label-maturity analysis, recalibration, or a controlled operational test.
+
+## Engineering quality
 
 ```bash
 ruff check .
@@ -327,12 +268,14 @@ python scripts/smoke_test.py
 
 GitHub Actions performs:
 
-- tests on Python 3.11 and 3.12;
-- linting and coverage enforcement;
-- complete demo generation;
-- delivery-artifact and API smoke testing;
-- pilot-package upload;
-- Docker image build.
+- linting and tests on Python 3.11 and 3.12;
+- coverage enforcement;
+- full pilot-package generation;
+- strict temporal backtest;
+- commercial artifact validation;
+- API readiness checks;
+- Docker image build;
+- downloadable CI artifact publication.
 
 ## Deployment
 
@@ -345,11 +288,40 @@ docker compose up --build
 - API: `http://localhost:8000`
 - Dashboard: `http://localhost:8501`
 
-The image runs as a non-root user and generates its own demo model during the build.
+The image runs as a non-root user and generates its demonstration model and reports during the build.
 
-### Render
+### Cloud and product site
 
-The repository includes `render.yaml`, defining separate Docker services for the API and dashboard. See [Deployment Guide](docs/DEPLOYMENT.md).
+- `render.yaml` defines separate Docker services for the API and dashboard.
+- `.github/workflows/pages.yml` deploys the responsive product site in `site/` through GitHub Pages once Pages is enabled for the repository.
+
+See [Deployment Guide](docs/DEPLOYMENT.md).
+
+## Review paths
+
+### Hiring manager
+
+1. [Recruiter One-Pager](docs/RECRUITER_ONE_PAGER.md)
+2. [Technical Case Study](docs/CASE_STUDY.md)
+3. [Interview Guide](docs/INTERVIEW_GUIDE.md)
+4. [Seven-Minute Demo Script](docs/DEMO_SCRIPT.md)
+
+### Pilot buyer
+
+1. [Commercial Playbook](docs/COMMERCIAL_PLAYBOOK.md)
+2. `artifacts/executive_report.html`
+3. `artifacts/backtest_report.html`
+4. Executive Business Case dashboard
+
+### Engineer or model reviewer
+
+1. `src/claimforge/backtesting.py`
+2. `src/claimforge/decisioning.py`
+3. `src/claimforge/modeling.py`
+4. `src/claimforge/governance.py`
+5. `src/claimforge/service.py`
+6. [Security Policy](SECURITY.md)
+7. [Deployment Guide](docs/DEPLOYMENT.md)
 
 ## Repository layout
 
@@ -359,19 +331,19 @@ claimforge/
 │   ├── dashboard.py
 │   └── pages/
 │       ├── 1_Executive_Business_Case.py
-│       └── 2_Model_Diagnostics.py
-├── config/
+│       ├── 2_Model_Diagnostics.py
+│       └── 3_Operational_Backtest.py
 ├── docs/
 │   ├── CASE_STUDY.md
 │   ├── COMMERCIAL_PLAYBOOK.md
 │   ├── DEMO_SCRIPT.md
 │   ├── DEPLOYMENT.md
-│   └── INTERVIEW_GUIDE.md
-├── examples/
-├── scripts/
-│   ├── demo.py
-│   └── smoke_test.py
+│   ├── INTERVIEW_GUIDE.md
+│   └── RECRUITER_ONE_PAGER.md
+├── site/index.html
 ├── src/claimforge/
+│   ├── backtesting.py
+│   ├── backtest_reporting.py
 │   ├── cli.py
 │   ├── data/
 │   ├── decisioning.py
@@ -393,40 +365,25 @@ claimforge/
 └── pyproject.toml
 ```
 
-## Design principles
+## Honest limitations
 
-1. **Decision value over leaderboard value.** Optimize the operating decision, not a generic score.
-2. **Capacity is part of the model.** A queue that ignores staffing is not operational.
-3. **Probability and severity belong together.** High-probability, low-value claims are not automatically first.
-4. **Reproducibility by default.** Seeds, artifacts, manifests, tests, and configuration make results inspectable.
-5. **Governance is a product feature.** Intended use, quality checks, model versions, and thresholds travel with the artifact.
-6. **Portable demo.** The complete system runs offline and produces a report a non-technical reviewer can open.
-7. **Honest scope.** Synthetic data proves system design, not carrier-level production performance.
-
-## Limitations
-
-- Real fraud labels are delayed, selectively investigated, and subject to feedback bias.
-- Random validation should be replaced by temporal validation for a real pilot.
-- Recovery economics vary by carrier, jurisdiction, claim type, and investigation process.
-- Individual reason codes are operational explanations, not causal proof.
+- Synthetic outcomes demonstrate architecture and workflow, not real-carrier fraud performance.
+- Real labels are delayed, selectively investigated, and influenced by the current referral policy.
+- Investigation cost and recovery rate vary by carrier, claim type, jurisdiction, and investigator.
+- Reason codes are operational evidence, not causal proof or an accusation of fraud.
 - Production use requires privacy, security, legal, actuarial, claims, and model-risk review.
-- The current model bundle is local; production would add a registry, immutable data snapshots, audit storage, and controlled rollout.
+- ClaimForge is designed to prioritize qualified human review. Automatic claim denial is outside the intended use.
 
-## Roadmap
+## Highest-value next milestones
 
-High-value next milestones:
-
-- temporal and out-of-time validation;
-- champion/challenger benchmarking;
-- delayed-label and selective-investigation correction;
-- graph-based organized fraud-ring detection;
-- entity resolution;
-- investigator feedback loop;
-- immutable model registry;
-- event-driven scoring and audit persistence;
+- mature-label and selective-investigation correction;
+- graph features for organized fraud rings;
+- entity resolution across claims, vehicles, devices, addresses, and repair shops;
+- champion/challenger registry and immutable data snapshots;
+- investigator feedback and adjudication workflow;
+- fairness and stability review appropriate to the operating jurisdiction;
+- event-driven scoring and durable audit storage;
 - randomized or phased operational impact evaluation.
-
-See [ROADMAP](docs/ROADMAP.md), [Case Study](docs/CASE_STUDY.md), and [Commercial Playbook](docs/COMMERCIAL_PLAYBOOK.md).
 
 ## License
 
