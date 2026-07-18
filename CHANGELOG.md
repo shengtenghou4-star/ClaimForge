@@ -8,6 +8,10 @@ All notable changes to ClaimForge are documented here.
 
 - decision economics module with lift, calibration, threshold, and capacity frontiers;
 - realized and expected net-value diagnostics;
+- strict out-of-time operational backtesting;
+- rules-plus-ML champion benchmarked against ML-only, rules, random, and oracle strategies;
+- portable temporal backtest report and interactive dashboard;
+- event dates in generated claims for calendar-safe validation;
 - model approval and data-quality gates;
 - schema fingerprint and model manifest;
 - human-readable individual claim explanations;
@@ -16,7 +20,7 @@ All notable changes to ClaimForge are documented here.
 - optional API-key authentication;
 - request IDs and processing-time headers;
 - executive business-case Streamlit page;
-- lift, calibration, and threshold diagnostics page;
+- lift, calibration, threshold, and backtest diagnostics pages;
 - end-to-end product smoke test;
 - CI-generated pilot delivery artifacts;
 - non-root self-contained Docker image;
@@ -26,9 +30,10 @@ All notable changes to ClaimForge are documented here.
 
 ### Changed
 
+- refit the production model on all available training rows after threshold validation;
 - expanded scoring responses with expected value and reason codes;
-- upgraded the demo command to export a pilot-ready delivery package;
-- upgraded CI to test Python 3.11 and 3.12, run product smoke tests, and build the container;
+- upgraded the demo command to export a pilot-ready delivery and validation package;
+- upgraded CI to test Python 3.11 and 3.12, run commercial smoke gates, and build the container;
 - packaged the project as beta version 0.2.0.
 
 ## 0.1.0 — End-to-end foundation
