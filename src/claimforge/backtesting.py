@@ -49,7 +49,7 @@ def temporal_train_holdout(
     date_column: str = "claim_date",
     holdout_fraction: float = 0.25,
 ) -> tuple[pd.DataFrame, pd.DataFrame, str]:
-    """Create an out-of-time holdout without allowing a calendar date into both sets."""
+    """Create an out-of-time holdout without putting one date in both partitions."""
 
     if date_column not in frame:
         raise ValueError(f"frame must include '{date_column}'")
@@ -78,7 +78,7 @@ def temporal_train_holdout(
 
 
 def rules_baseline_score(frame: pd.DataFrame) -> np.ndarray:
-    """Return a transparent rules score used as a realistic operational baseline."""
+    """Return a transparent rules score used as an operational benchmark."""
 
     required = {
         "days_to_report",
@@ -108,7 +108,9 @@ def rules_baseline_score(frame: pd.DataFrame) -> np.ndarray:
         + 0.80 * frame["claim_amount"].astype(float).div(limit).ge(0.50).astype(float)
         + 0.30 * frame["channel"].eq("partner").astype(float)
     )
-    return (1.0 / (1.0 + np.exp(-(raw.to_numpy(dtype=float) - 2.6)))).clip(0.001, 0.999)
+    return (1.0 / (1.0 + np.exp(-(raw.to_numpy(dtype=float) - 2.6)))).clip(
+        0.001, 0.999
+    )
 
 
 def _top_value_indices(
@@ -140,7 +142,8 @@ def _realized_metrics(
     amounts = frame["claim_amount"].to_numpy(dtype=float)
     selected = np.asarray(selected, dtype=int)
     selected_labels = labels[selected] if len(selected) else np.array([], dtype=int)
-    selected_fraud_amount = float(amounts[selected][selected_labels.eq(1)].sum()) if isinstance(selected_labels, pd.Series) else float(amounts[selected][selected_labels == 1].sum())
+    selected_amounts = amounts[selected] if len(selected) else np.array([], dtype=float)
+    selected_fraud_amount = float(selected_amounts[selected_labels == 1].sum())
     total_fraud_amount = float(amounts[labels == 1].sum())
     recovered = selected_fraud_amount * policy.recovery_rate
     review_spend = len(selected) * policy.review_cost
@@ -150,12 +153,16 @@ def _realized_metrics(
         "confirmed_frauds": int(selected_labels.sum()) if len(selected_labels) else 0,
         "precision": round(float(selected_labels.mean()), 6) if len(selected_labels) else 0.0,
         "fraud_case_capture": round(float(selected_labels.sum() / max(labels.sum(), 1)), 6),
-        "fraud_amount_capture": round(selected_fraud_amount / max(total_fraud_amount, 1.0), 6),
+        "fraud_amount_capture": round(
+            selected_fraud_amount / max(total_fraud_amount, 1.0), 6
+        ),
         "captured_fraud_amount": round(selected_fraud_amount, 2),
         "realized_recovery": round(recovered, 2),
         "review_spend": round(review_spend, 2),
         "realized_net_value": round(recovered - review_spend, 2),
-        "net_value_per_review": round((recovered - review_spend) / max(len(selected), 1), 2),
+        "net_value_per_review": round(
+            (recovered - review_spend) / max(len(selected), 1), 2
+        ),
     }
 
 
@@ -212,9 +219,13 @@ def run_temporal_backtest(
     summary = pd.DataFrame(
         [
             _realized_metrics(holdout, model_selected, strategy="ClaimForge", policy=policy),
-            _realized_metrics(holdout, rules_selected, strategy="rules baseline", policy=policy),
+            _realized_metrics(
+                holdout, rules_selected, strategy="rules baseline", policy=policy
+            ),
             _random_baseline(holdout, policy=policy, seed=seed),
-            _realized_metrics(holdout, oracle_selected, strategy="oracle upper bound", policy=policy),
+            _realized_metrics(
+                holdout, oracle_selected, strategy="oracle upper bound", policy=policy
+            ),
         ]
     )
     model_row = summary.loc[summary["strategy"].eq("ClaimForge")].iloc[0]
@@ -256,5 +267,5 @@ def run_temporal_backtest(
         train_rows=len(train),
         holdout_rows=len(holdout),
         holdout_metrics=metrics,
-        policy={key: value for key, value in asdict(policy).items()},
+        policy=dict(asdict(policy)),
     )
