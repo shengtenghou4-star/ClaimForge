@@ -277,7 +277,7 @@ class IndependentAuditAgent:
                 "name: Independent Audit Agent",
                 "bandit",
                 "pip-audit",
-                "claimforge-audit run",
+                "run: claimforge-audit --output-dir",
             )
         )
         self.record(
