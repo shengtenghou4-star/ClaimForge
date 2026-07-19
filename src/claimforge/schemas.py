@@ -119,6 +119,9 @@ class CaseImportItem(BaseModel):
     assignee: str | None = Field(default=None, max_length=120)
     priority: int = Field(default=3, ge=1, le=5)
     due_at: str | None = None
+    claim_payload: dict[str, object] | None = None
+    model_version: str | None = Field(default=None, max_length=200)
+    source: str = Field(default="bulk-api", min_length=1, max_length=120)
 
 
 class CaseImportRequest(BaseModel):
