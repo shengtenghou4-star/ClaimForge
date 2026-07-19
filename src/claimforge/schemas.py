@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 Region = Literal["northeast", "midwest", "south", "west"]
 Channel = Literal["agent", "direct", "partner"]
@@ -100,16 +100,21 @@ class PortfolioAnalysisResponse(BaseModel):
     stress_summary: list[dict[str, object]]
 
 
-class CaseFromScoreRequest(BaseModel):
+class OperationalRequest(BaseModel):
+    """Operational bodies reject spoofable identity fields and unknown input."""
+
+    model_config = ConfigDict(extra="forbid")
+
+
+class CaseFromScoreRequest(OperationalRequest):
     claim_id: str = Field(min_length=1, max_length=120)
     claim: ClaimInput
     assignee: str | None = Field(default=None, max_length=120)
     priority: int = Field(default=3, ge=1, le=5)
     due_at: str | None = None
-    actor: str = Field(default="api", min_length=1, max_length=120)
 
 
-class CaseImportItem(BaseModel):
+class CaseImportItem(OperationalRequest):
     claim_id: str = Field(min_length=1, max_length=120)
     fraud_probability: float = Field(ge=0, le=1)
     claim_amount: float = Field(ge=0, le=5_000_000)
@@ -124,15 +129,13 @@ class CaseImportItem(BaseModel):
     source: str = Field(default="bulk-api", min_length=1, max_length=120)
 
 
-class CaseImportRequest(BaseModel):
+class CaseImportRequest(OperationalRequest):
     cases: list[CaseImportItem] = Field(min_length=1, max_length=5_000)
-    actor: str = Field(default="api", min_length=1, max_length=120)
     skip_duplicates: bool = True
 
 
-class CaseTransitionRequest(BaseModel):
+class CaseTransitionRequest(OperationalRequest):
     status: CaseStatus
-    actor: str = Field(min_length=1, max_length=120)
     assignee: str | None = Field(default=None, max_length=120)
     disposition: CaseDisposition | None = None
     priority: int | None = Field(default=None, ge=1, le=5)
@@ -141,8 +144,7 @@ class CaseTransitionRequest(BaseModel):
     expected_version: int | None = Field(default=None, ge=1)
 
 
-class CaseNoteRequest(BaseModel):
-    author: str = Field(min_length=1, max_length=120)
+class CaseNoteRequest(OperationalRequest):
     body: str = Field(min_length=1, max_length=10_000)
 
 
