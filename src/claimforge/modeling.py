@@ -33,6 +33,10 @@ from .features import CATEGORICAL_FEATURES, NUMERIC_FEATURES, TARGET_COLUMN, eng
 MODEL_VERSION = "claimforge-hgb-v2"
 
 
+class ModelArtifactIntegrityError(OSError):
+    """Raised before deserialization when a model artifact is missing trust evidence or changed."""
+
+
 @dataclass
 class ModelBundle:
     pipeline: Pipeline
@@ -229,13 +233,13 @@ def load_bundle(path: str | Path) -> ModelBundle:
     source = Path(path)
     checksum_path = _checksum_path(source)
     if not checksum_path.exists():
-        raise FileNotFoundError(
+        raise ModelArtifactIntegrityError(
             f"Model checksum is missing: {checksum_path}. Regenerate the artifact with save_bundle()."
         )
     expected = checksum_path.read_text(encoding="utf-8").split()[0].strip().lower()
     actual = _sha256_file(source)
     if len(expected) != 64 or not hmac.compare_digest(expected, actual):
-        raise ValueError("Model artifact checksum verification failed")
+        raise ModelArtifactIntegrityError("Model artifact checksum verification failed")
     bundle: Any = joblib.load(source)  # nosec B301 -- SHA-256 verified local artifact
     if not isinstance(bundle, ModelBundle):
         raise TypeError("Artifact is not a ClaimForge ModelBundle")
