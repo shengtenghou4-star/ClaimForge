@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "claimforge"
-version = "0.2.0"
-description = "Pilot-ready insurance fraud, claims risk, and portfolio stress intelligence platform."
+version = "0.3.0"
+description = "Pilot-ready insurance fraud, claims risk, case operations, and portfolio stress intelligence platform."
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
@@ -37,6 +37,7 @@ dev = ["httpx>=0.27", "pytest>=8.3", "pytest-cov>=5.0", "ruff>=0.6"]
 
 [project.scripts]
 claimforge = "claimforge.cli:app"
+claimforge-cases = "claimforge.case_cli:app"
 
 [project.urls]
 Homepage = "https://github.com/shengtenghou4-star/7"
