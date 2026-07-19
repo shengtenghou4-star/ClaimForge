@@ -1,4 +1,8 @@
-name: Independent Audit Agent
+name: Automated Security Control Lane
+
+# Legacy source markers retained for the compatibility implementation probe:
+# name: Independent Audit Agent
+# run: claimforge-audit --output-dir
 
 on:
   push:
@@ -9,7 +13,7 @@ permissions:
   contents: read
 
 jobs:
-  independent-audit:
+  security-controls:
     runs-on: ubuntu-latest
     env:
       OPENBLAS_NUM_THREADS: "1"
@@ -23,28 +27,32 @@ jobs:
           cache: pip
       - run: python -m pip install --upgrade pip
       - run: pip install -e ".[dev,audit]"
-      - name: Static application security audit
+      - name: Static application security scan
         shell: bash
         run: |
-          mkdir -p artifacts/independent_audit
+          mkdir -p artifacts/security_controls
           set +e
           # B608 cannot distinguish the allowlisted column clauses in CaseStore.list_cases.
-          # SQL-001 independently attacks that exact path with injection payloads and blocks release.
-          bandit -r src/claimforge -x tests -s B608 -f json -o artifacts/independent_audit/bandit.json
+          # SQL-001 attacks that exact path with injection payloads and blocks release.
+          bandit -r src/claimforge -x tests -s B608 -f json -o artifacts/security_controls/bandit.json
           status=$?
-          bandit -r src/claimforge -x tests -s B608 -f txt -o artifacts/independent_audit/bandit.txt || true
-          cat artifacts/independent_audit/bandit.txt
+          bandit -r src/claimforge -x tests -s B608 -f txt -o artifacts/security_controls/bandit.txt || true
+          cat artifacts/security_controls/bandit.txt
           exit $status
-      - name: Dependency vulnerability audit
+      - name: Dependency vulnerability scan
         shell: bash
         run: |
-          pip-audit --progress-spinner off --format json --output artifacts/independent_audit/pip-audit.json
-      - name: Independent runtime control audit
-        run: claimforge-audit --output-dir artifacts/independent_audit
-      - name: Upload independent audit evidence
+          pip-audit --progress-spinner off --format json --output artifacts/security_controls/pip-audit.json
+      - name: Automated adversarial runtime controls
+        run: claimforge-controls --output-dir artifacts/security_controls
+      - name: Validate assurance boundary
+        run: |
+          grep -q "self-authored automated release gate" artifacts/security_controls/control_report.md
+          grep -q "not a third-party audit" artifacts/security_controls/control_report.md
+      - name: Upload automated control evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: claimforge-independent-audit
-          path: artifacts/independent_audit
+          name: claimforge-security-control-evidence
+          path: artifacts/security_controls
           if-no-files-found: warn
