@@ -9,7 +9,7 @@ on:
       - "src/claimforge/validation.py"
       - "tests/test_validation.py"
       - "docs/VALIDATION_SUITE.md"
-      - "docs/evidence/validation_suite_results.json"
+      - "docs/evidence/validation_suite_summary.json"
       - "site/validation.html"
       - ".github/workflows/validation-suite.yml"
       - "pyproject.toml"
@@ -20,7 +20,7 @@ on:
       - "src/claimforge/validation.py"
       - "tests/test_validation.py"
       - "docs/VALIDATION_SUITE.md"
-      - "docs/evidence/validation_suite_results.json"
+      - "docs/evidence/validation_suite_summary.json"
       - "site/validation.html"
       - ".github/workflows/validation-suite.yml"
       - "pyproject.toml"
@@ -58,25 +58,71 @@ jobs:
           python scripts/run_validation_suite.py \
             --output-dir artifacts/validation_suite \
             --bootstrap-repetitions 200
-      - name: Validate evidence shape and honesty boundaries
+      - name: Validate evidence shape, locked metrics, and honesty boundaries
         shell: bash
         run: |
           python - <<'PY'
           import json
           from pathlib import Path
 
-          path = Path("artifacts/validation_suite/validation_results.json")
-          results = json.loads(path.read_text(encoding="utf-8"))
-          assert results["validation_version"] == "2.0"
-          assert len(results["motor_claims"]["temporal_splits"]) >= 2
-          assert len(results["motor_claims"]["robustness"]["seed_stability"]["runs"]) == 5
-          assert len(results["motor_claims"]["robustness"]["missingness_stress"]) == 4
-          assert results["coil_2000"]["dataset"]["train_rows"] == 5822
-          assert results["coil_2000"]["dataset"]["test_rows"] == 4000
-          assert results["coil_2000"]["dataset"]["features"] == 85
-          assert results["coil_2000"]["method"]["official_train_test_split"] is True
-          assert results["method"]["test_set_tuning"] is False
-          assert results["method"]["resampling"] is False
+          generated = json.loads(
+              Path("artifacts/validation_suite/validation_results.json").read_text(encoding="utf-8")
+          )
+          locked = json.loads(
+              Path("docs/evidence/validation_suite_summary.json").read_text(encoding="utf-8")
+          )
+
+          def close(actual, expected, tolerance=1e-9):
+              assert abs(float(actual) - float(expected)) <= tolerance, (actual, expected)
+
+          assert generated["validation_version"] == locked["validation_version"] == "2.0"
+          assert len(generated["motor_claims"]["temporal_splits"]) == 2
+          assert len(generated["motor_claims"]["robustness"]["seed_stability"]["runs"]) == 5
+          assert len(generated["motor_claims"]["robustness"]["missingness_stress"]) == 4
+          assert generated["method"]["test_set_tuning"] is False
+          assert generated["method"]["resampling"] is False
+
+          assert generated["motor_claims"]["provenance"]["sha256"] == locked["motor_claims"]["dataset"]["sha256"]
+          assert generated["coil_2000"]["provenance"]["archive_sha256"] == locked["coil_2000"]["dataset"]["archive_sha256"]
+          assert generated["coil_2000"]["dataset"]["train_rows"] == locked["coil_2000"]["dataset"]["train_rows"] == 5822
+          assert generated["coil_2000"]["dataset"]["test_rows"] == locked["coil_2000"]["dataset"]["test_rows"] == 4000
+          assert generated["coil_2000"]["dataset"]["features"] == locked["coil_2000"]["dataset"]["features"] == 85
+          assert generated["coil_2000"]["method"]["official_train_test_split"] is True
+
+          for index, locked_split in enumerate(locked["motor_claims"]["expanding_window_tests"]):
+              model = generated["motor_claims"]["temporal_splits"][index]["models"][locked_split["model"]]
+              top_ten = next(row for row in model["capacity_curve"] if row["fraction"] == 0.10)
+              close(model["roc_auc"], locked_split["roc_auc"])
+              close(model["average_precision"], locked_split["average_precision"])
+              close(top_ten["positive_capture"], locked_split["top_10_positive_capture"])
+              close(top_ten["lift_vs_random"], locked_split["top_10_lift_vs_random"])
+
+          stability = generated["motor_claims"]["robustness"]["seed_stability"]
+          close(stability["roc_auc"]["std"], locked["motor_claims"]["five_seed_stability"]["roc_auc_std"])
+          close(stability["roc_auc"]["min"], locked["motor_claims"]["five_seed_stability"]["roc_auc_min"])
+          close(stability["roc_auc"]["max"], locked["motor_claims"]["five_seed_stability"]["roc_auc_max"])
+
+          missing_twenty = next(
+              row
+              for row in generated["motor_claims"]["robustness"]["missingness_stress"]
+              if row["missing_fraction"] == 0.20
+          )
+          assert missing_twenty["roc_auc"] >= 0.69
+          assert missing_twenty["top_10_lift"] >= 1.80
+
+          coil_champion = locked["coil_2000"]["ranking_champion"]
+          coil_model = generated["coil_2000"]["models"][coil_champion["model"]]
+          coil_top_ten = next(row for row in coil_model["capacity_curve"] if row["fraction"] == 0.10)
+          close(coil_model["roc_auc"], coil_champion["roc_auc"])
+          close(coil_model["average_precision"], coil_champion["average_precision"])
+          close(coil_top_ten["positive_capture"], coil_champion["top_10_positive_capture"])
+          close(coil_top_ten["lift_vs_random"], coil_champion["top_10_lift_vs_random"])
+
+          subgroup_fields = set(
+              generated["motor_claims"]["robustness"]["subgroup_diagnostics"]
+          )
+          assert {"Sex", "AccidentArea", "AgentType", "Fault", "BasePolicy"}.issubset(subgroup_fields)
+
           report = Path("artifacts/validation_suite/validation_report.md").read_text(encoding="utf-8")
           required = [
               "not a carrier pilot",
@@ -87,7 +133,7 @@ jobs:
           missing = [item for item in required if item not in report]
           if missing:
               raise SystemExit(f"Missing validation boundaries: {missing}")
-          print("Validated expanded insurance evidence and honest scope boundaries")
+          print("Validated locked external evidence, robustness gates, and honest scope boundaries")
           PY
       - name: Upload expanded validation evidence
         if: always()
