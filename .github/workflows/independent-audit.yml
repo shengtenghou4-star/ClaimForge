@@ -40,7 +40,7 @@ jobs:
         run: |
           pip-audit --progress-spinner off --format json --output artifacts/independent_audit/pip-audit.json
       - name: Independent runtime control audit
-        run: claimforge-audit run --output-dir artifacts/independent_audit
+        run: claimforge-audit --output-dir artifacts/independent_audit
       - name: Upload independent audit evidence
         if: always()
         uses: actions/upload-artifact@v4
