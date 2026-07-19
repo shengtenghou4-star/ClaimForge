@@ -2,7 +2,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from claimforge.audit_agent import IndependentAuditAgent
+from typer.testing import CliRunner
+
+from claimforge.audit_agent import IndependentAuditAgent, app
 
 
 def test_independent_audit_agent_passes_all_blocking_controls():
@@ -17,3 +19,11 @@ def test_independent_audit_agent_passes_all_blocking_controls():
     assert controls["LABEL-001"]["status"] == "passed"
     assert controls["SQL-001"]["status"] == "passed"
     assert controls["CI-001"]["status"] == "passed"
+
+
+def test_audit_cli_writes_machine_and_human_readable_evidence(tmp_path):
+    result = CliRunner().invoke(app, ["--output-dir", str(tmp_path)])
+    assert result.exit_code == 0, result.output
+    assert (tmp_path / "audit_report.json").exists()
+    assert (tmp_path / "audit_report.md").exists()
+    assert '"status": "passed"' in result.output
