@@ -61,7 +61,7 @@ jobs:
                   "2.11× review lift",
                   "15,420",
                   "0.757",
-                  "No dollar-value claim is made",
+                  "no dollar-value claim is made",
               ],
           }
           for path, required in pages.items():
