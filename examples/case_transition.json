@@ -1,0 +1,9 @@
+{
+  "status": "triaged",
+  "actor": "alice",
+  "assignee": "alice",
+  "disposition": "not_set",
+  "priority": 1,
+  "note": "Identity, coverage, and first-notice-of-loss checks completed.",
+  "expected_version": 1
+}
