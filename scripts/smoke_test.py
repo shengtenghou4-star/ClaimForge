@@ -8,7 +8,6 @@ from fastapi.testclient import TestClient
 
 from claimforge.service import create_app, get_bundle
 
-
 REQUIRED_ARTIFACTS = {
     "model.joblib",
     "scored_claims.csv",
