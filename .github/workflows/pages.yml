@@ -69,7 +69,7 @@ jobs:
                   "Five-seed AUC std",
                   "20% missing AUC",
                   "not a carrier pilot",
-                  "not a finding of fairness",
+                  "fairness certification",
               ],
           }
           for path, required in pages.items():
