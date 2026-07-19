@@ -15,4 +15,5 @@ def test_independent_audit_agent_passes_all_blocking_controls():
     assert controls["AUTH-002"]["status"] == "passed"
     assert controls["EVID-001"]["status"] == "passed"
     assert controls["LABEL-001"]["status"] == "passed"
+    assert controls["SQL-001"]["status"] == "passed"
     assert controls["CI-001"]["status"] == "passed"
