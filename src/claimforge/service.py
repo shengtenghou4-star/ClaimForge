@@ -2,20 +2,38 @@ from __future__ import annotations
 
 import hmac
 import os
+import sqlite3
 import time
 import uuid
 from functools import lru_cache
 from pathlib import Path
 
 import pandas as pd
-from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.security import APIKeyHeader
 
+from .casework import (
+    CaseNotFound,
+    CaseStore,
+    InvalidTransition,
+    VersionConflict,
+)
 from .explainability import explain_claim
 from .investigation import InvestigationPolicy, build_investigation_queue, queue_summary
 from .modeling import ModelBundle, load_bundle
 from .risk import risk_band, segment_performance, stress_test_portfolio
-from .schemas import ClaimInput, PortfolioAnalysisRequest, PortfolioAnalysisResponse, ScoreResponse
+from .schemas import (
+    CaseFromScoreRequest,
+    CaseImportRequest,
+    CaseNoteRequest,
+    CaseResponse,
+    CaseStatus,
+    CaseTransitionRequest,
+    ClaimInput,
+    PortfolioAnalysisRequest,
+    PortfolioAnalysisResponse,
+    ScoreResponse,
+)
 
 _API_KEY_HEADER = APIKeyHeader(name="X-API-Key", auto_error=False)
 
@@ -26,6 +44,11 @@ def get_bundle() -> ModelBundle:
     if not path.exists():
         raise FileNotFoundError(path)
     return load_bundle(path)
+
+
+@lru_cache(maxsize=1)
+def get_case_store() -> CaseStore:
+    return CaseStore(os.getenv("CLAIMFORGE_DB_PATH", "artifacts/claimforge.db"))
 
 
 def require_api_key(provided: str | None = Depends(_API_KEY_HEADER)) -> None:
@@ -41,14 +64,41 @@ def _ready_bundle() -> ModelBundle:
         raise HTTPException(status_code=503, detail="Model artifact is unavailable") from exc
 
 
+def _raise_case_error(exc: Exception) -> None:
+    if isinstance(exc, CaseNotFound):
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    if isinstance(exc, (InvalidTransition, VersionConflict, sqlite3.IntegrityError)):
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    if isinstance(exc, ValueError):
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    raise exc
+
+
+def _score_claim(claim: ClaimInput) -> dict[str, object]:
+    bundle = _ready_bundle()
+    frame = pd.DataFrame([claim.model_dump()])
+    probability = float(bundle.predict_proba(frame)[0])
+    expected_recovery = claim.claim_amount * probability * 0.55
+    return {
+        "fraud_probability": probability,
+        "decision": "review" if probability >= bundle.threshold else "clear",
+        "threshold": bundle.threshold,
+        "risk_band": risk_band(probability),
+        "model_version": bundle.model_version,
+        "expected_recovery": expected_recovery,
+        "expected_net_value": expected_recovery - 85.0,
+        "reason_codes": explain_claim(frame.iloc[0]),
+    }
+
+
 def create_app() -> FastAPI:
     api = FastAPI(
         title="ClaimForge API",
         description=(
-            "Fraud scoring, explainability, portfolio investigation economics, "
-            "and claims stress intelligence for motor insurance."
+            "Fraud scoring, explainability, portfolio investigation economics, persistent "
+            "case operations, and claims stress intelligence for motor insurance."
         ),
-        version="0.2.0",
+        version="0.3.0",
     )
 
     @api.middleware("http")
@@ -64,13 +114,26 @@ def create_app() -> FastAPI:
     def health() -> dict[str, str | bool]:
         try:
             bundle = get_bundle()
-            return {"status": "ok", "model_ready": True, "model_version": bundle.model_version}
+            model_ready = True
+            model_version = bundle.model_version
         except (FileNotFoundError, OSError, TypeError):
-            return {"status": "degraded", "model_ready": False, "model_version": "unavailable"}
+            model_ready = False
+            model_version = "unavailable"
+        try:
+            get_case_store().metrics()
+            case_store_ready = True
+        except (OSError, sqlite3.Error):
+            case_store_ready = False
+        return {
+            "status": "ok" if model_ready and case_store_ready else "degraded",
+            "model_ready": model_ready,
+            "case_store_ready": case_store_ready,
+            "model_version": model_version,
+        }
 
     @api.get("/version")
     def version() -> dict[str, str]:
-        return {"service": "claimforge", "api_version": "0.2.0"}
+        return {"service": "claimforge", "api_version": "0.3.0"}
 
     @api.get("/model-card", dependencies=[Depends(require_api_key)])
     def model_card() -> dict[str, object]:
@@ -87,19 +150,16 @@ def create_app() -> FastAPI:
 
     @api.post("/score", response_model=ScoreResponse, dependencies=[Depends(require_api_key)])
     def score(claim: ClaimInput) -> ScoreResponse:
-        bundle = _ready_bundle()
-        frame = pd.DataFrame([claim.model_dump()])
-        probability = float(bundle.predict_proba(frame)[0])
-        expected_recovery = claim.claim_amount * probability * 0.55
+        result = _score_claim(claim)
         return ScoreResponse(
-            fraud_probability=round(probability, 6),
-            decision="review" if probability >= bundle.threshold else "clear",
-            threshold=round(bundle.threshold, 6),
-            risk_band=risk_band(probability),
-            model_version=bundle.model_version,
-            expected_recovery=round(expected_recovery, 2),
-            expected_net_value=round(expected_recovery - 85.0, 2),
-            reason_codes=explain_claim(frame.iloc[0]),
+            fraud_probability=round(float(result["fraud_probability"]), 6),
+            decision=str(result["decision"]),  # type: ignore[arg-type]
+            threshold=round(float(result["threshold"]), 6),
+            risk_band=str(result["risk_band"]),  # type: ignore[arg-type]
+            model_version=str(result["model_version"]),
+            expected_recovery=round(float(result["expected_recovery"]), 2),
+            expected_net_value=round(float(result["expected_net_value"]), 2),
+            reason_codes=result["reason_codes"],  # type: ignore[arg-type]
         )
 
     @api.post("/score/batch", dependencies=[Depends(require_api_key)])
@@ -164,6 +224,131 @@ def create_app() -> FastAPI:
             segment_summary=segment.round(6).to_dict(orient="records"),
             stress_summary=stress.round(6).to_dict(orient="records"),
         )
+
+    @api.post(
+        "/cases/from-score",
+        response_model=CaseResponse,
+        status_code=201,
+        dependencies=[Depends(require_api_key)],
+    )
+    def create_case_from_score(request: CaseFromScoreRequest) -> CaseResponse:
+        result = _score_claim(request.claim)
+        seed = {
+            "claim_id": request.claim_id,
+            "fraud_probability": result["fraud_probability"],
+            "claim_amount": request.claim.claim_amount,
+            "expected_net_value": result["expected_net_value"],
+            "risk_band": result["risk_band"],
+            "reason_codes": result["reason_codes"],
+            "assignee": request.assignee,
+            "priority": request.priority,
+            "due_at": request.due_at,
+        }
+        try:
+            case = get_case_store().create_case(seed, actor=request.actor)
+            return CaseResponse.model_validate(case)
+        except Exception as exc:
+            _raise_case_error(exc)
+            raise AssertionError("unreachable")
+
+    @api.post("/cases/import", status_code=201, dependencies=[Depends(require_api_key)])
+    def import_cases(request: CaseImportRequest) -> dict[str, object]:
+        try:
+            result = get_case_store().bulk_create(
+                [item.model_dump() for item in request.cases],
+                actor=request.actor,
+                skip_duplicates=request.skip_duplicates,
+            )
+            return {
+                "created_count": len(result["created"]),
+                "duplicate_count": len(result["duplicates"]),
+                "created": result["created"],
+                "duplicates": result["duplicates"],
+            }
+        except Exception as exc:
+            _raise_case_error(exc)
+            raise AssertionError("unreachable")
+
+    @api.get("/cases/metrics", dependencies=[Depends(require_api_key)])
+    def case_metrics() -> dict[str, object]:
+        return get_case_store().metrics()
+
+    @api.get(
+        "/cases",
+        response_model=list[CaseResponse],
+        dependencies=[Depends(require_api_key)],
+    )
+    def list_cases(
+        status: CaseStatus | None = None,
+        assignee: str | None = None,
+        risk_band_filter: str | None = Query(default=None, alias="risk_band"),
+        limit: int = Query(default=100, ge=1, le=1_000),
+        offset: int = Query(default=0, ge=0),
+    ) -> list[CaseResponse]:
+        try:
+            cases = get_case_store().list_cases(
+                status=status,
+                assignee=assignee,
+                risk_band=risk_band_filter,
+                limit=limit,
+                offset=offset,
+            )
+            return [CaseResponse.model_validate(case) for case in cases]
+        except Exception as exc:
+            _raise_case_error(exc)
+            raise AssertionError("unreachable")
+
+    @api.get(
+        "/cases/{case_id}",
+        response_model=CaseResponse,
+        dependencies=[Depends(require_api_key)],
+    )
+    def get_case(case_id: str) -> CaseResponse:
+        try:
+            return CaseResponse.model_validate(get_case_store().get_case(case_id))
+        except Exception as exc:
+            _raise_case_error(exc)
+            raise AssertionError("unreachable")
+
+    @api.patch(
+        "/cases/{case_id}",
+        response_model=CaseResponse,
+        dependencies=[Depends(require_api_key)],
+    )
+    def transition_case(case_id: str, request: CaseTransitionRequest) -> CaseResponse:
+        try:
+            case = get_case_store().transition_case(
+                case_id,
+                status=request.status,
+                actor=request.actor,
+                assignee=request.assignee,
+                disposition=request.disposition,
+                priority=request.priority,
+                due_at=request.due_at,
+                note=request.note,
+                expected_version=request.expected_version,
+            )
+            return CaseResponse.model_validate(case)
+        except Exception as exc:
+            _raise_case_error(exc)
+            raise AssertionError("unreachable")
+
+    @api.post("/cases/{case_id}/notes", status_code=201, dependencies=[Depends(require_api_key)])
+    def add_case_note(case_id: str, request: CaseNoteRequest) -> dict[str, object]:
+        try:
+            return get_case_store().add_note(case_id, author=request.author, body=request.body)
+        except Exception as exc:
+            _raise_case_error(exc)
+            raise AssertionError("unreachable")
+
+    @api.get("/cases/{case_id}/audit", dependencies=[Depends(require_api_key)])
+    def case_audit(case_id: str, limit: int = Query(default=200, ge=1, le=1_000)) -> dict[str, object]:
+        try:
+            events = get_case_store().audit_log(case_id, limit=limit)
+            return {"case_id": case_id, "events": events}
+        except Exception as exc:
+            _raise_case_error(exc)
+            raise AssertionError("unreachable")
 
     return api
 
