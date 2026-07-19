@@ -9,11 +9,13 @@ on:
       - "paper/configs/external_vehicle_claims.yaml"
       - "paper/requirements-paper.txt"
       - "scripts/run_external_vehicle_claims.py"
+      - "scripts/audit_external_vehicle_artifacts.py"
       - "scripts/run_paper_experiments.py"
       - "scripts/run_external_benchmark.py"
       - "scripts/run_validation_suite.py"
       - "src/claimforge/validation.py"
       - "tests/test_external_vehicle_claims.py"
+      - "tests/test_external_vehicle_artifacts.py"
       - ".github/workflows/external-vehicle-claims.yml"
       - "pyproject.toml"
   pull_request:
@@ -21,11 +23,13 @@ on:
       - "paper/configs/external_vehicle_claims.yaml"
       - "paper/requirements-paper.txt"
       - "scripts/run_external_vehicle_claims.py"
+      - "scripts/audit_external_vehicle_artifacts.py"
       - "scripts/run_paper_experiments.py"
       - "scripts/run_external_benchmark.py"
       - "scripts/run_validation_suite.py"
       - "src/claimforge/validation.py"
       - "tests/test_external_vehicle_claims.py"
+      - "tests/test_external_vehicle_artifacts.py"
       - ".github/workflows/external-vehicle-claims.yml"
       - "pyproject.toml"
   workflow_dispatch:
@@ -85,14 +89,28 @@ jobs:
           pip install -e ".[dev]"
       - name: Lint and unit test external protocol
         run: |
-          ruff check scripts/run_external_vehicle_claims.py tests/test_external_vehicle_claims.py
-          python -m py_compile scripts/run_external_vehicle_claims.py
-          pytest -q tests/test_external_vehicle_claims.py
+          ruff check \
+            scripts/run_external_vehicle_claims.py \
+            scripts/audit_external_vehicle_artifacts.py \
+            tests/test_external_vehicle_claims.py \
+            tests/test_external_vehicle_artifacts.py
+          python -m py_compile \
+            scripts/run_external_vehicle_claims.py \
+            scripts/audit_external_vehicle_artifacts.py
+          pytest -q \
+            tests/test_external_vehicle_claims.py \
+            tests/test_external_vehicle_artifacts.py
       - name: Run first frozen external evaluation
         run: |
           python scripts/run_external_vehicle_claims.py \
             --output-dir artifacts/external_vehicle_claims \
             --protocol paper/configs/external_vehicle_claims.yaml
+      - name: Run disclosed post-hoc sentinel audit
+        run: |
+          python scripts/audit_external_vehicle_artifacts.py \
+            --source-csv artifacts/external_vehicle_claims/cache/vehicle_claims_labeled.csv \
+            --predictions-csv artifacts/external_vehicle_claims/test_predictions.csv \
+            --output-dir artifacts/external_vehicle_claims/artifact_audit
       - name: Validate immutable source and evidence boundaries
         run: |
           python - <<'PY'
@@ -101,11 +119,17 @@ jobs:
 
           root = Path("artifacts/external_vehicle_claims")
           result = json.loads((root / "results.json").read_text(encoding="utf-8"))
+          audit = json.loads(
+              (root / "artifact_audit/artifact_audit.json").read_text(encoding="utf-8")
+          )
           assert result["protocol_status"] == "frozen_before_first_evaluation"
           assert result["provenance"]["git_blob_sha1"] == "9a9cf563f2bda1c8fbae44825d7cc9fbce68946e"
           assert result["provenance"]["rows"] == 268255
           assert result["evidence_boundaries"]["dataset"] == "synthetic automotive-repair insurance claims"
           assert "real-carrier external validation" in result["evidence_boundaries"]["not_supported"]
+          assert audit["analysis_status"] == "post-hoc benchmark artifact audit"
+          assert audit["sentinel_rows"] > 0
+          assert audit["sentinel_positive_rate"] == 1.0
           required = [
               root / "summary.md",
               root / "results.json",
@@ -115,11 +139,15 @@ jobs:
               root / "tables/test_capacity.csv",
               root / "tables/feature_timing_sensitivity.csv",
               root / "tables/synthetic_amount_economics.csv",
+              root / "artifact_audit/artifact_audit.json",
+              root / "artifact_audit/sentinel_rule_counts.csv",
+              root / "artifact_audit/model_metrics_before_after.csv",
+              root / "artifact_audit/audited_test_rows.csv",
           ]
           missing = [str(path) for path in required if not path.exists() or path.stat().st_size == 0]
           if missing:
               raise SystemExit(f"Missing or empty external outputs: {missing}")
-          print("Validated frozen source, split, output package, and synthetic evidence boundaries")
+          print("Validated frozen evaluation plus disclosed post-hoc benchmark artifact audit")
           PY
       - name: Upload frozen external evidence
         if: always()
