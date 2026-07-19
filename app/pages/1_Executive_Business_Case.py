@@ -14,7 +14,11 @@ if str(SRC) not in sys.path:
 
 from claimforge.data import generate_claims  # noqa: E402
 from claimforge.decisioning import DecisionPolicy, capacity_frontier  # noqa: E402
-from claimforge.investigation import InvestigationPolicy, build_investigation_queue, queue_summary  # noqa: E402
+from claimforge.investigation import (  # noqa: E402
+    InvestigationPolicy,
+    build_investigation_queue,
+    queue_summary,
+)
 from claimforge.modeling import load_bundle, save_bundle, train_model  # noqa: E402
 from claimforge.reporting import build_executive_report  # noqa: E402
 
@@ -47,7 +51,9 @@ with st.sidebar:
     review_cost = st.number_input("Cost per investigation", min_value=0.0, value=85.0, step=5.0)
     recovery_rate = st.slider("Recovery rate", 0.0, 1.0, 0.55, 0.05)
     minimum_probability = st.slider("Minimum score eligible for review", 0.0, 1.0, 0.05, 0.01)
-    selected_capacity = st.number_input("Selected team capacity", min_value=10, max_value=5_000, value=500, step=25)
+    selected_capacity = st.number_input(
+        "Selected team capacity", min_value=10, max_value=5_000, value=500, step=25
+    )
 
 policy = DecisionPolicy(
     review_cost=float(review_cost),
@@ -106,7 +112,19 @@ st.success(
     f"and capture {summary['expected_recovery_capture']:.1%} of recoverable value."
 )
 st.dataframe(
-    queue[["priority_rank", "claim_id", "fraud_probability", "claim_amount", "expected_recovery", "expected_net_value", "region", "channel", "reason_codes"]].head(100),
+    queue[
+        [
+            "priority_rank",
+            "claim_id",
+            "fraud_probability",
+            "claim_amount",
+            "expected_recovery",
+            "expected_net_value",
+            "region",
+            "channel",
+            "reason_codes",
+        ]
+    ].head(100),
     hide_index=True,
     use_container_width=True,
 )
