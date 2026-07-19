@@ -2,6 +2,27 @@
 
 All notable changes to ClaimForge are documented here.
 
+## Unreleased — Evidence claims hardening
+
+### Added
+
+- machine-readable evidence-claims matrix and human-readable wording contract;
+- CI guardrail that rejects unsupported public claims;
+- explicit economic-assumption documentation separating sensitivity analysis from validated ROI;
+- fraud holdout context against random ordering, balanced logistic, Extra Trees, and the theoretical upper bound;
+- official COIL 2000 comparison at the original 800-customer capacity: ClaimForge 120, organizer linear benchmark 118, competition winner 121;
+- accurately scoped `claimforge-controls` command and automated security-control report;
+- evidence-scoped public demo, validation page, product video, case study, recruiter material, interview guide, demo script, commercial playbook, and security policy.
+
+### Changed
+
+- COIL 2000 is consistently described as a policy-ownership marketing task and cross-task insurance benchmark, not fraud validation;
+- synthetic dollar outputs are consistently described as assumption-driven sensitivity analysis;
+- the 1994–1996 age of FraudOracle is foregrounded as a limit on modern transfer;
+- public “independent audit” wording is replaced with self-authored automated security controls executed separately from ordinary CI;
+- evidence claims now use append-only constraints and integrity verification rather than absolute immutability language;
+- model results are described as useful historical ranking evidence rather than state-of-the-art performance.
+
 ## 0.6.0 — Expanded external validation
 
 ### Added
@@ -12,10 +33,10 @@ All notable changes to ClaimForge are documented here.
 - five-seed Extra Trees stability evidence;
 - simulated 5%, 10%, and 20% missing-data stress tests;
 - descriptive subgroup diagnostics for sex, accident area, agent type, fault, and base policy;
-- second external insurance-domain benchmark using the official UCI COIL 2000 train/test split;
-- separate ranking and calibration champion reporting;
-- locked compact validation evidence, public result page, recruiter scorecard, and detailed method report;
-- dedicated release-blocking `Expanded Validation Suite` workflow with preserved predictions and environment evidence.
+- second public insurance task using the official UCI COIL 2000 train/test split;
+- separate ranking and calibration reporting;
+- locked validation evidence, public result page, recruiter scorecard, and method report;
+- dedicated release-blocking validation workflow with preserved predictions and environment evidence.
 
 ### Representative evidence
 
@@ -28,67 +49,52 @@ All notable changes to ClaimForge are documented here.
 ### Changed
 
 - package version advanced to 0.6.0;
-- project positioning now distinguishes synthetic economic proof, historical fraud validation, and cross-domain insurance ranking evidence;
-- model governance now treats ranking and probability calibration as separate champion objectives;
-- public claims explicitly distinguish diagnostic subgroup evidence from fairness or legal certification.
+- project positioning distinguishes synthetic operating proof, historical fraud ranking, and cross-task insurance evidence;
+- governance treats ranking and probability calibration as separate objectives;
+- subgroup diagnostics are distinguished from fairness or legal certification.
 
-## 0.5.0 — Independent audit and mandatory remediation
+## 0.5.0 — Automated adversarial controls and mandatory remediation
+
+> Earlier releases used “Independent Audit Agent” as the workflow and command name. Current documentation clarifies that the lane is self-authored automation, not third-party assurance.
 
 ### Added
 
-- separate `claimforge-independent-audit-agent` release-blocking control lane;
-- dedicated GitHub Actions workflow independent from ordinary product CI;
-- Bandit static application security scanning;
-- pip-audit dependency vulnerability scanning;
-- machine- and human-readable independent audit reports;
-- adversarial controls for fail-closed authentication, actor spoofing, evidence overwrite, SQL injection, ambiguous labels, and audit-workflow independence;
-- `claimforge-audit` command-line entry point;
+- release-blocking security-control workflow separate from ordinary product CI;
+- Bandit static scanning and pip-audit dependency scanning;
+- machine- and human-readable control reports;
+- adversarial controls for fail-closed authentication, actor spoofing, evidence overwrite, SQL injection, ambiguous labels, and workflow separation;
+- legacy `claimforge-audit` command-line entry point;
 - append-only database triggers for case evidence, audit events, and investigator notes;
 - evidence integrity verification and conflicting-write errors;
-- SHA-256 model-artifact sidecars verified before joblib deserialization;
-- explicit authentication and evidence readiness in health checks;
-- audit authority, escalation, and remediation documentation.
+- SHA-256 model-artifact sidecars verified before deserialization;
+- explicit authentication and evidence readiness in health checks.
 
 ### Security remediation
 
-- protected API endpoints now fail closed when authentication is not configured;
+- protected API endpoints fail closed when authentication is not configured;
 - unauthenticated operation requires an explicit isolated-demo override;
-- mutation actor identity now comes from `X-Actor-ID` rather than spoofable request-body fields;
+- mutation actor identity comes from `X-Actor-ID` rather than request-body fields;
 - operational schemas reject unknown fields;
-- evidence writes can no longer silently overwrite an existing snapshot;
-- ambiguous closed cases no longer enter the training-feedback export;
+- evidence writes cannot silently overwrite an existing snapshot;
+- ambiguous closed cases do not enter the training-feedback export;
 - only `recovered + suspected_fraud` and `cleared + legitimate` produce adjudicated labels;
 - case-list SQL parameterization is exercised with live injection payloads;
 - container deployment requires an explicit API key.
-
-### Changed
-
-- API and package version advanced to 0.5.0;
-- README was rebuilt around audited operating evidence and honest security boundaries;
-- CI now preserves Ruff auto-fix patches, test diagnostics, model checksums, case state, and pilot artifacts;
-- security claims now distinguish portable demonstration controls from enterprise IAM, signed provenance, and durable infrastructure.
 
 ## 0.4.0 — Adjudication feedback loop
 
 ### Added
 
-- immutable scored-claim feature snapshots linked to persistent cases;
+- scored-claim feature snapshots linked to persistent cases;
 - SHA-256 payload fingerprints and model-version lineage;
-- automatic removal of hidden or pre-existing fraud labels from stored evidence;
+- removal of hidden or pre-existing fraud labels from stored evidence;
 - conservative adjudicated-label construction from cleared and recovered outcomes;
 - feedback completeness, class balance, and model-version summaries;
 - CSV feedback export through API and CLI;
 - evidence provenance and feedback API endpoints;
-- Streamlit adjudication feedback console with observed diagnostics;
-- explicit selective-label and label-maturity warnings;
-- immutable evidence, conservative labeling, and feedback export tests.
-
-### Changed
-
-- health checks now validate model, case, and evidence stores;
-- case intake now preserves the exact feature payload used at scoring time;
-- the case CLI now captures evidence during queue import;
-- packaged the project as beta version 0.4.0.
+- Streamlit adjudication feedback console;
+- selective-label and label-maturity warnings;
+- append-only evidence, conservative labeling, and feedback export tests.
 
 ## 0.3.0 — Investigation operations
 
@@ -98,56 +104,28 @@ All notable changes to ClaimForge are documented here.
 - scored-claim intake and idempotent bulk import;
 - assignment, priority, due date, disposition, and status workflow;
 - validated state transitions with reopen support;
-- optimistic version locking to prevent silent concurrent overwrites;
+- optimistic version locking;
 - timestamped investigator notes;
-- immutable before-and-after audit events;
+- append-only before-and-after audit events;
 - workload, overdue, ownership, expected-value, and recovered-value metrics;
-- FastAPI case intake, listing, transition, note, audit, and metrics endpoints;
-- dedicated `claimforge-cases` command-line interface;
-- Streamlit investigator case-operations console;
-- shared persistent Docker volume for model artifacts and case state;
-- case operations architecture and API documentation;
-- case lifecycle, persistence, concurrency, idempotency, and API tests.
+- FastAPI and CLI case operations;
+- Streamlit investigator console;
+- shared persistent Docker volume;
+- case lifecycle and API documentation.
 
-### Changed
-
-- expanded health checks to cover both model and case-store readiness;
-- expanded the product architecture from decision ranking into human investigation execution;
-- packaged the project as beta version 0.3.0.
-
-## 0.2.0 — Pilot-ready product package
+## 0.2.0 — Production-oriented product package
 
 ### Added
 
-- decision economics module with lift, calibration, threshold, and capacity frontiers;
-- realized and expected net-value diagnostics;
+- decision economics with lift, calibration, threshold, and capacity frontiers;
 - strict out-of-time operational backtesting;
-- rules-plus-ML champion benchmarked against ML-only, rules, random, and oracle strategies;
-- portable temporal backtest report and interactive dashboard;
-- event dates in generated claims for calendar-safe validation;
-- model approval and data-quality gates;
+- rules-plus-ML comparison against ML-only, rules, random, and oracle strategies;
+- temporal backtest report and interactive dashboard;
+- data-quality and model-approval gates;
 - schema fingerprint and model manifest;
-- human-readable individual claim explanations;
-- self-contained executive HTML report;
-- portfolio analysis API endpoint;
-- optional API-key authentication;
-- request IDs and processing-time headers;
-- executive business-case Streamlit page;
-- lift, calibration, threshold, and backtest diagnostics pages;
-- end-to-end product smoke test;
-- CI-generated pilot delivery artifacts;
-- non-root self-contained Docker image;
-- two-service Docker Compose stack;
-- Render deployment Blueprint;
-- technical case study, commercial playbook, interview guide, demo script, deployment guide, security policy, and contributing guide.
-
-### Changed
-
-- refit the production model on all available training rows after threshold validation;
-- expanded scoring responses with expected value and reason codes;
-- upgraded the demo command to export a pilot-ready delivery and validation package;
-- upgraded CI to test Python 3.11 and 3.12, run commercial smoke gates, and build the container;
-- packaged the project as beta version 0.2.0.
+- scoring and portfolio APIs;
+- Docker, Compose, Render configuration, multi-version CI, coverage, and smoke tests;
+- case study, commercial playbook, interview guide, demo script, deployment guide, and security policy.
 
 ## 0.1.0 — End-to-end foundation
 
@@ -158,9 +136,6 @@ All notable changes to ClaimForge are documented here.
 - gradient-boosted fraud model;
 - cost-sensitive threshold selection;
 - investigation queue optimization;
-- portfolio segment and stress analytics;
-- chain-ladder reserving;
+- segment, stress, and chain-ladder analytics;
 - PSI monitoring;
-- FastAPI service;
-- Streamlit command center;
-- CLI, tests, Docker, Compose, configuration, and CI.
+- FastAPI, Streamlit, CLI, tests, Docker, Compose, configuration, and CI.

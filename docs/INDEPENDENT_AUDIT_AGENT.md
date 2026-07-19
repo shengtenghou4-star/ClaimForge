@@ -1,82 +1,79 @@
-# Independent Audit Agent
+# Automated Security and Integrity Control Lane
 
-ClaimForge maintains a separate automated adversarial control lane named `claimforge-independent-audit-agent`.
+> The filename is retained for compatibility with earlier links. The active public term is **automated security control lane**.
 
-It is independent at the **workflow, policy, test, and evidence** level: it has its own executable, GitHub Actions job, attack simulations, failure policy, and downloadable reports. It is not claimed to be a separately hosted human auditor or a second sentient model.
+ClaimForge maintains a separate, **self-authored automated** release gate. It has its own GitHub Actions workflow, static and dependency scans, adversarial runtime checks, failure policy, and downloadable evidence.
 
-Its purpose is not to improve presentation or defend prior design decisions. Its purpose is to find reasons the system should **not** be released, sold, or represented as production-shaped.
+It is **not a third-party audit**, penetration test, independent assurance opinion, SOC report, or enterprise certification. “Separate” means that the controls execute outside ordinary product CI; it does not mean organizational independence from the project author.
 
-## Authority
+## Purpose and authority
 
-The audit agent may:
+Ordinary CI asks whether the implementation behaves as intended. The security-control lane asks whether specific high-risk behaviors can be exploited or misrepresented.
 
-- classify findings as critical, high, medium, or low;
-- fail the pull-request workflow;
+The lane may:
+
+- classify control failures as critical, high, medium, or low;
+- fail a pull request or release workflow;
 - require adversarial regression tests;
-- reject claims made in the README, API, dashboard, reports, or commercial material;
-- require a finding to be fixed even when ordinary unit tests pass.
+- reject unsupported claims in public documentation;
+- require remediation even when ordinary unit tests pass.
 
-Critical and high findings are release-blocking. They cannot be waived merely because ClaimForge uses synthetic data or is presented as a demonstration.
+Critical and high failures are release-blocking.
 
-## Independence boundary
+## Current automated controls
 
-The audit lane is separate from ordinary CI:
-
-- ordinary CI asks whether the implementation behaves as its authors intended;
-- the independent audit asks whether those intentions are secure, internally consistent, and honestly represented.
-
-The audit agent has its own workflow, command-line entry point, runtime attack simulations, Bandit scan, dependency vulnerability scan, and downloadable evidence package.
-
-## Current blocking controls
-
-| Control | Requirement |
+| Control | Tested requirement |
 |---|---|
 | AUTH-001 | Protected endpoints fail closed when authentication is not configured. |
-| AUTH-002 | Human actor identity is derived from `X-Actor-ID`, not mutable JSON fields. |
-| EVID-001 | Evidence rejects conflicting writes, verifies SHA-256 integrity, and is append-only at the database layer. |
+| AUTH-002 | Human actor identity is not accepted from mutable JSON fields. |
+| EVID-001 | Conflicting evidence writes fail, SHA-256 integrity is checked, and database update/delete triggers are present. |
 | LABEL-001 | Only strongly adjudicated outcomes enter the model-feedback export. |
-| SQL-001 | Allowlisted case filters resist SQL-injection payloads and bind all values. |
-| CI-001 | Security and runtime audit checks run in a workflow separate from normal product tests. |
+| SQL-001 | Allowlisted case filters bind values and resist the tested injection payloads. |
+| CI-001 | Security and runtime controls execute separately from ordinary product tests. |
 
-Bandit test B608 cannot distinguish the hardcoded filter-clause allowlist from arbitrary SQL interpolation. That single heuristic is delegated to SQL-001, which attacks the live query path with malicious status, assignee, and risk-band payloads. All other Bandit checks remain enabled.
+Bandit test B608 cannot distinguish the hardcoded filter-clause allowlist from arbitrary SQL interpolation. That heuristic is delegated to SQL-001, which attacks the live query path with malicious status, assignee, and risk-band payloads. Other Bandit checks remain enabled.
 
-## Verified 0.5 audit evidence
+## Recorded control evidence
 
-The independent release gate produced:
+The control workflow has produced:
 
-- six of six runtime controls passed;
-- zero critical or high blocking findings remaining;
-- zero Bandit findings across 3,810 lines of application code;
-- zero known vulnerabilities across 68 audited dependency records;
-- conflicting evidence overwrite blocked;
-- direct SQL evidence tampering blocked;
-- all required append-only triggers present;
-- SQL injection payloads returned zero unauthorized matches;
-- ambiguous closure produced zero feedback labels.
+- six of six mandatory runtime controls passing;
+- zero unresolved critical or high control failures;
+- zero Bandit findings in the recorded release run;
+- zero known dependency vulnerabilities in the recorded release run;
+- conflicting evidence overwrite rejected;
+- direct tested SQL evidence changes rejected by triggers;
+- required append-only triggers detected;
+- tested SQL-injection payloads returning no unauthorized matches;
+- ambiguous closure producing no feedback labels.
 
-Ordinary CI independently produced 48 passing tests on Python 3.11 and Python 3.12 with 83.61% total branch-aware coverage, followed by successful product-smoke and non-root Docker build gates.
+These results are point-in-time automated evidence for the covered paths. They do not establish security against every threat, every dependency version, privileged infrastructure compromise, or a full carrier deployment.
 
 ## Local execution
 
+Use the accurately scoped command:
+
 ```bash
 pip install -e ".[dev,audit]"
-claimforge-audit --output-dir artifacts/independent_audit
+claimforge-controls --output-dir artifacts/security_controls
 ```
 
 Outputs:
 
 ```text
-artifacts/independent_audit/
-├── audit_report.json
-├── audit_report.md
+artifacts/security_controls/
+├── control_report.json
+├── control_report.md
 ├── bandit.json
 ├── bandit.txt
 └── pip-audit.json
 ```
 
-A non-zero exit code means at least one critical or high finding remains unresolved.
+A non-zero exit code means at least one critical or high control failed.
 
-## Mutation identity contract
+The legacy `claimforge-audit` command and `artifacts/independent_audit` path remain available for compatibility with earlier releases. Their names should not be interpreted as third-party assurance.
+
+## Mutation identity boundary
 
 Case-creating and case-changing API calls require:
 
@@ -84,32 +81,34 @@ Case-creating and case-changing API calls require:
 X-Actor-ID: authenticated-user-or-service-id
 ```
 
-The demonstration API validates the header and forbids identity fields in request bodies. A real carrier deployment must replace the header trust boundary with identity supplied by its authentication gateway or service mesh.
+The portable demonstration validates the header and forbids identity fields in request bodies. A real deployment must populate identity through an authenticated gateway or service mesh; a client-supplied header alone is not enterprise identity assurance.
 
-## Authentication contract
+## Authentication boundary
 
-Protected endpoints require `CLAIMFORGE_API_KEY` by default. When no key is configured, the API returns a service-configuration error rather than silently exposing scoring or case data.
+Protected endpoints require `CLAIMFORGE_API_KEY` by default. When no key is configured, the API returns a service-configuration error rather than exposing scoring or case data.
 
-`CLAIMFORGE_ALLOW_UNAUTHENTICATED=true` exists only for an isolated local demonstration. It must not be enabled in a shared environment.
+`CLAIMFORGE_ALLOW_UNAUTHENTICATED=true` exists only for an isolated local demonstration and must not be enabled in a shared environment.
 
-## Evidence and model-artifact policy
+## Evidence and model-artifact controls
 
 Evidence snapshots:
 
 - remove hidden synthetic labels before persistence;
 - store a canonical payload and SHA-256 digest;
-- reject repeat writes with changed payload or metadata;
-- install database triggers that block update and deletion;
+- reject changed repeat writes;
+- install **append-only** database triggers that block update and deletion;
 - verify integrity before retrieval or feedback export.
 
-Model bundles are accompanied by a `.sha256` sidecar. ClaimForge verifies that digest before invoking `joblib.load`; a missing or mismatched checksum marks the service degraded and blocks scoring.
+These are append-only constraints and integrity verification inside the demonstrated SQLite architecture. They do not provide signed provenance, globally tamper-proof storage, or protection from every fully privileged administrator.
+
+Model bundles have `.sha256` sidecars. ClaimForge verifies the digest before `joblib.load`; a missing or mismatched checksum degrades readiness and blocks scoring.
 
 ## Label policy
 
 Feedback labels are deliberately conservative:
 
-- positive: `recovered` **and** `suspected_fraud`;
-- negative: `cleared` **and** `legitimate`;
+- positive: `recovered` and `suspected_fraud`;
+- negative: `cleared` and `legitimate`;
 - closed, duplicate, settled, and insufficient-evidence cases are excluded.
 
-This does not solve selective-investigation bias. It prevents ambiguous operational states from being mislabeled as training truth.
+This does not solve selective-investigation bias. It prevents ambiguous operational states from being treated as training truth.

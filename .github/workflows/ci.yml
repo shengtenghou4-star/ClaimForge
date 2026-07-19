@@ -37,6 +37,8 @@ jobs:
         run: |
           set -o pipefail
           ruff check . --output-format=concise 2>&1 | tee ruff-report.txt
+      - name: Validate public evidence claims
+        run: python scripts/validate_public_claims.py
       - name: Upload lint diagnostics
         if: always()
         uses: actions/upload-artifact@v4
@@ -73,7 +75,7 @@ jobs:
         with:
           python-version: "3.11"
           cache: pip
-      - run: pip install -e ".[dev,dashboard]"
+      - run: pip install -e ".[dev,dashboard,audit]"
       - run: claimforge demo --rows 2500
       - name: Exercise persistent case operations
         run: |
@@ -85,6 +87,8 @@ jobs:
           claimforge-cases metrics \
             --database artifacts/claimforge.db \
             > artifacts/case_metrics.json
+      - name: Exercise accurately scoped security controls
+        run: claimforge-controls --output-dir artifacts/security_controls
       - run: python scripts/smoke_test.py
       - uses: actions/upload-artifact@v4
         with:
@@ -101,6 +105,8 @@ jobs:
             artifacts/model.joblib.sha256
             artifacts/claimforge.db
             artifacts/case_metrics.json
+            artifacts/security_controls/control_report.json
+            artifacts/security_controls/control_report.md
 
   container:
     needs: product-smoke

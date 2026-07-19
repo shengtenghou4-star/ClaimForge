@@ -1,26 +1,29 @@
-# Expanded External Validation Suite
+# Public Evidence and Validation Suite
 
-ClaimForge now separates three questions that are often blurred together:
+ClaimForge separates four questions that are often blurred together:
 
-1. **Can the model rank future motor-claim fraud labels?**
-2. **Is that ranking stable when time, random seed, missing data, and portfolio segments change?**
-3. **Does the underlying ranking discipline transfer to a separately published insurance business problem?**
+1. Can fixed models rank future fraud labels in one historical motor-claims dataset?
+2. Is that ranking stable across available years, seeds, simulated missingness, and observed segments?
+3. How much better is it than transparent internal baselines and random ordering?
+4. Does the evaluation pipeline transfer to a different real insurance task?
 
-The answer is supported by two independently published public datasets and one reproducible GitHub Actions workflow. This remains benchmark evidence—not a carrier pilot, production certification, fairness approval, or dollar-savings proof.
+The evidence comes from two public datasets and reproducible GitHub Actions. It is benchmark evidence—not a carrier pilot, production approval, fairness finding, validated savings, or a state-of-the-art claim.
 
-## 1. Historical motor-claims fraud
+## 1. Historical motor-claims fraud ranking
 
 ### Data and provenance
 
 - Public release: FraudOracle / `carclaims`
 - Rows: **15,420**
 - Fraud labels: **923**
-- Years: **1994–1996**
+- Data years: **1994–1996**
 - DOI: `10.6084/m9.figshare.24994233.v1`
-- License: **CC BY 4.0**
+- Declared license: **CC BY 4.0**
 - SHA-256: `8b6aa59764ef4f8b058598d3e8f325ef3623f52f4b1cd4ef946baebb5ccfa9a6`
 
-`PolicyNumber` is removed. `Year` defines the holdout and is never used as a model feature. Models are fixed before test-label evaluation; no resampling or test-set tuning is used.
+`PolicyNumber` is removed. `Year` defines the holdouts and is never a model feature. Model specifications and capacity cuts are fixed before each test-label evaluation; no resampling or test-set hyperparameter tuning is used.
+
+The dataset is roughly three decades old. Chronological evaluation on it tests historical temporal generalization over a short 1994–1996 window. It cannot demonstrate transfer to current fraud tactics, digital claims workflows, another insurer, or another jurisdiction.
 
 ### Expanding-window results
 
@@ -29,7 +32,22 @@ The answer is supported by two independently published public datasets and one r
 | 1994 | 1995 | Extra Trees | 0.739 | 0.715–0.761 | 0.112 | 22.6% | 2.26× |
 | 1994–1995 | 1996 | Extra Trees | 0.757 | 0.729–0.784 | 0.117 | 21.1% | 2.11× |
 
-The second row corresponds to **45 fraud labels found among the 408 highest-ranked claims**, compared with roughly 21 expected under random ordering.
+The final row means **45 fraud labels among the 408 highest-ranked claims**, versus about 21 under random ordering.
+
+### Baseline context on the 1996 holdout
+
+The 1996 test set contains 213 fraud labels among 4,083 claims, a 5.22% prevalence.
+
+| Ordering | ROC-AUC | PR-AUC | Fraud found in 408 reviews | Capture | Lift |
+|---|---:|---:|---:|---:|---:|
+| Random expectation | 0.500 | 0.052 | about 21 | 10.0% | 1.00× |
+| Balanced logistic | 0.739 | 0.096 | 30 | 14.1% | 1.41× |
+| Extra Trees | 0.757 | 0.117 | 45 | 21.1% | 2.11× |
+| Perfect-ordering upper bound | 1.000 | 1.000 | 213 | 100% | 10.00× |
+
+This table gives the 2.11× lift a proper scale. It is materially better than random and the transparent logistic baseline, but far from the theoretical ceiling. ClaimForge therefore presents it as useful historical ranking evidence, **not a state-of-the-art claim** or an algorithmic breakthrough.
+
+Published studies often use different random splits, resampling, feature treatment, or datasets. Their headline scores are not treated as directly comparable to this chronological holdout.
 
 ### Random-seed stability
 
@@ -40,9 +58,9 @@ Five fixed Extra Trees runs used seeds `11, 23, 42, 71, 101`:
 - range: **0.7548–0.7604**;
 - top-10% lift range: **2.11×–2.35×**.
 
-The main ranking result is therefore not dependent on one lucky random seed.
+The ranking result is not dependent on one lucky seed under the tested model specification.
 
-### Missing-data stress
+### Simulated missing-data stress
 
 A fixed trained model was evaluated after randomly masking feature cells in the 1996 holdout. The imputation pipeline was unchanged.
 
@@ -53,7 +71,7 @@ A fixed trained model was evaluated after randomly masking feature cells in the 
 | 10% | 0.741 | 2.16× |
 | 20% | 0.710 | 2.07× |
 
-The exact non-monotonic queue values reflect finite-sample ranking changes; the useful conclusion is that the top-decile queue remained above **2× random yield** even with 20% simulated missing cells. This is not a substitute for testing real operational missingness patterns.
+The non-monotonic queue values reflect finite-sample ranking changes. The useful conclusion is limited: the top-decile queue stayed above 2× random yield under this random-cell masking experiment. Real operational missingness may be structured, informative, and more damaging.
 
 ### Calibration and drift
 
@@ -63,43 +81,74 @@ On the 1996 holdout, Extra Trees produced:
 - ten-bin expected calibration error: **0.064**;
 - score population stability index versus training: **0.095**.
 
-ClaimForge reports these alongside AUC because a model can rank well while assigning poor absolute probabilities.
+Ranking and probability quality are reported separately because a model can order claims reasonably while assigning unreliable absolute probabilities.
 
 ### Subgroup diagnostics
 
-The suite reports descriptive results for `Sex`, `AccidentArea`, `AgentType`, `Fault`, and `BasePolicy`, using one global top-10% queue cut. These tables expose materially different selection rates and within-group performance—for example, the historical `Liability` segment is poorly ranked—rather than hiding them behind one portfolio average.
+The suite reports descriptive results for `Sex`, `AccidentArea`, `AgentType`, `Fault`, and `BasePolicy` at one global top-10% queue cut. The historical `Liability` segment, for example, is poorly ranked.
 
-These outputs are **diagnostics, not proof of fairness or legal compliance**. The dataset is old, the available groups are incomplete, sample sizes differ, and several variables may encode historical structural effects.
+These tables are diagnostics, not fairness or legal certification. The groups are incomplete, samples differ, the dataset is old, and several variables may encode historical structural effects.
 
-## 2. UCI COIL 2000 insurance benchmark
+## 2. UCI COIL 2000 cross-task benchmark
 
-### Why add a second domain?
+### What it tests
 
-FraudOracle can test fraud ranking, but one dataset can still hide dataset-specific shortcuts. COIL 2000 supplies a separately published, real-world insurance business problem with an official held-out test set.
+COIL 2000 is a real insurance business dataset with an official holdout:
 
 - Task: rank customers likely to own a caravan insurance policy;
 - Training rows: **5,822**;
 - Official test rows: **4,000**;
 - Features: **85**;
+- Positive test labels: **238**;
 - DOI: `10.24432/C5630S`;
 - License: **CC BY 4.0**;
 - Archive SHA-256: `f5b5b1be439e0d8a058628d5a06e2851300dfa5be5fae968403907fb2e770720`.
 
-COIL 2000 does **not** independently validate fraud detection. It tests whether the same imbalanced-ranking and capacity-evaluation discipline transfers to another insurance decision.
+Its target is **policy ownership—not fraud**. COIL 2000 tests cross-task portability of imbalanced ranking and fixed-capacity evaluation. It does not independently validate fraud detection.
 
-### Results
+### Model diagnostics
 
-| Model role | Model | ROC-AUC | 95% bootstrap CI | PR-AUC | Top-10% capture | Lift vs random |
+| Model role | Model | ROC-AUC | 95% bootstrap CI | PR-AUC | Top-10% capture | Top-10% lift |
 |---|---|---:|---:|---:|---:|---:|
-| Ranking champion | Balanced Logistic | 0.718 | 0.688–0.752 | 0.147 | 28.6% | 2.86× |
-| Calibration champion | Extra Trees | 0.700 | 0.667–0.733 | 0.148 | 25.6% | 2.56× |
+| Ranking leader among the two fixed models | Balanced logistic | 0.718 | 0.688–0.752 | 0.147 | 28.6% | 2.86× |
+| Calibration leader among the two fixed models | Extra Trees | 0.700 | 0.667–0.733 | 0.148 | 25.6% | 2.56× |
 
-The two models illustrate why ClaimForge does not collapse governance into one metric:
+Extra Trees has better probability quality: Brier **0.075** and ten-bin calibration error **0.067**, versus 0.194 and 0.324 for balanced logistic. This reinforces that queue ordering and probability-sensitive economics may require different model choices or a separately calibrated policy.
 
-- balanced logistic ranks the official holdout better;
-- Extra Trees has substantially better probability quality, with Brier **0.075** and ten-bin calibration error **0.067**, versus 0.194 and 0.324 for the ranking champion.
+The phrase “leader” is descriptive. Both model specifications were fixed, but comparing them on the public holdout is not equivalent to confirming a selected champion on a new untouched dataset.
 
-A real operating policy should choose a champion according to its use: queue ordering, probability-sensitive economics, or a calibrated ensemble—not simply whichever model has the largest headline AUC.
+### Direct comparison with the original challenge
+
+The CoIL Challenge scored how many actual policy owners appeared in a submitted list of **800 customers** from the same official 4,000-customer test set. The organizer report gives:
+
+| 800-customer selection | Policy owners found |
+|---|---:|
+| Random selection reported by organizers | 42 |
+| k-nearest-neighbor benchmark | 94 |
+| naive Bayes benchmark | 102 |
+| neural-network benchmark | 105 |
+| official linear benchmark | 118 |
+| **ClaimForge balanced logistic** | **120 of 238** |
+| Official competition winner | 121 |
+
+ClaimForge is one policy owner below the competition winner and two above the official linear benchmark at the original scoring capacity. This is the strongest directly comparable external context in the repository. It supports the quality of the general ranking pipeline; it remains unrelated to fraud performance.
+
+Official sources:
+
+- UCI Insurance Company Benchmark, DOI `10.24432/C5630S`;
+- P. van der Putten, M. de Ruiter, and M. van Someren, *CoIL Challenge 2000 Tasks and Results: Predicting and Explaining Caravan Policy Ownership*.
+
+## 3. Economics boundary
+
+The public fraud dataset has no trustworthy investigation cost, recovery amount, or payment field suitable for a business-value claim. COIL is a marketing task. Consequently, neither public benchmark supports dollar savings.
+
+ClaimForge's dollar outputs come from generated claim amounts and outcomes plus explicit parameters such as an $85 review cost and 55% recovery rate. They are **assumption-driven sensitivity analysis**, documented in [Economic Assumptions](ECONOMIC_ASSUMPTIONS.md).
+
+## 4. Security and evidence boundary
+
+Release controls execute in a workflow separate from ordinary CI, but they are self-authored automated checks. They are not external assurance. Evidence storage uses append-only database triggers, conflict rejection, and SHA-256 verification within the demonstrated architecture; it is not globally tamper-proof or cryptographically signed provenance.
+
+See [Evidence Claims Matrix](EVIDENCE_CLAIMS.md) and [Automated Security Control Lane](INDEPENDENT_AUDIT_AGENT.md).
 
 ## Reproduce
 
@@ -107,9 +156,10 @@ A real operating policy should choose a champion according to its use: queue ord
 python scripts/run_validation_suite.py \
   --output-dir artifacts/validation_suite \
   --bootstrap-repetitions 200
+python scripts/validate_public_claims.py
 ```
 
-The dedicated `Expanded Validation Suite` workflow validates the two data sources, test design, model gates, honesty boundaries, and output shape. It preserves:
+The `Expanded Validation Suite` workflow preserves:
 
 - `validation_results.json`;
 - `validation_report.md`;
@@ -117,14 +167,15 @@ The dedicated `Expanded Validation Suite` workflow validates the two data source
 - COIL holdout predictions;
 - the exact Python environment.
 
-A compact immutable result summary is stored in `docs/evidence/validation_suite_summary.json`.
+A compact locked result summary is stored in `docs/evidence/validation_suite_summary.json`.
 
 ## What remains unproven
 
 - current performance on a modern carrier portfolio;
 - transfer across insurers, products, jurisdictions, and investigation policies;
+- superiority to published methods under a common modern benchmark protocol;
 - unbiased labels under selective investigation;
 - production privacy, security, fairness, legal, and actuarial approval;
-- recoveries or dollar savings.
+- real recoveries, reserves, ROI, or dollar savings.
 
-Those claims require approved carrier data and a governed shadow or live pilot. Public validation materially strengthens the project, but it does not erase that boundary.
+Those claims require approved carrier data and a governed shadow or live pilot. Public evidence materially strengthens reproducibility and benchmark context without erasing that boundary.

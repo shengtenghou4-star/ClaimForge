@@ -2,182 +2,153 @@
 
 ## Executive summary
 
-ClaimForge is a pilot-ready claims decision intelligence platform for motor insurers. It converts raw claim records into calibrated fraud scores, an economically ranked investigation queue, segment loss diagnostics, reserve estimates, portfolio stress scenarios, and a governed API deployment.
+ClaimForge is a production-oriented insurance claims decision prototype. It connects data quality, fraud ranking, transparent rules, capacity-constrained investigation, persistent case operations, append-only evidence controls, conservative feedback, portfolio analytics, API/UI delivery, and reproducible public evidence.
 
-The project was designed around one practical question:
+The project is organized around one operating question:
 
-> Given a limited investigation team, which claims should be reviewed first, and how much value should that decision create?
+> Given limited investigator capacity, which claims should receive qualified human review first, and what assumptions drive that recommendation?
 
-The answer is not the highest model accuracy. The answer is a reproducible decision system that combines probability, claim severity, investigation cost, expected recovery, team capacity, and governance constraints.
+The answer is not a single model score. It is a traceable decision workflow with explicit evidence boundaries.
 
 ## Business problem
 
-Claims fraud teams face four linked problems:
+Claims teams face linked constraints:
 
 1. Fraud is rare, so raw accuracy is misleading.
 2. Manual review capacity is limited.
-3. A missed high-severity fraud can cost far more than an unnecessary review.
-4. Model outputs must be explainable, auditable, and translated into operational actions.
+3. Claim severity and investigation cost vary.
+4. Labels are delayed and selectively observed.
+5. Model outputs must become assignable, reviewable cases rather than isolated predictions.
+6. Security, evidence integrity, and public performance claims require governance.
 
-A notebook that predicts a binary label does not solve those problems. ClaimForge packages the model inside a broader operating workflow.
-
-## Product workflow
+## Operating workflow
 
 ```mermaid
 flowchart LR
     A[Claims intake] --> B[Data quality gate]
-    B --> C[Feature engineering]
-    C --> D[Cost-sensitive fraud model]
-    D --> E[Probability and reason codes]
-    E --> F[Capacity-constrained queue]
-    F --> G[Expected recovery and net value]
-    E --> H[Segment risk and stress testing]
-    D --> I[Model manifest and approval gate]
-    G --> J[Executive HTML report]
-    H --> J
-    I --> J
+    B --> C[Features and rules]
+    C --> D[ML challenger]
+    C --> E[Hybrid policy]
+    D --> E
+    E --> F[Assumption-driven value queue]
+    F --> G[Persistent case]
+    G --> H[Assignment and investigation]
+    H --> I[Disposition and recovery]
+    I --> J[Append-only controls and audit events]
+    J --> K[Conservative feedback]
+    E --> L[Temporal and public evidence]
+    E --> M[Segments, stress, reserves]
 ```
 
-## Data design
+## Data layers
 
-The repository includes a reproducible synthetic motor-claims generator. It creates realistic relationships among:
+### Synthetic operating portfolio
 
-- policy tenure and prior claims;
-- vehicle type, geography, and premium;
-- repair estimate, deductible, coverage limit, and claimed amount;
-- reporting delay, police reports, witnesses, and body-shop distance;
-- nonlinear fraud interactions with stochastic noise.
+The repository includes a seeded generator with policy, vehicle, claim, financial, reporting, and corroboration variables plus nonlinear fraud signal. It supports end-to-end engineering without distributing customer data.
 
-The generator exists to demonstrate engineering and decision-system design without distributing sensitive customer data. It does not establish production performance.
+Synthetic data establishes that the workflow runs. It does not establish current carrier fraud performance, recoveries, savings, or reserve adequacy.
 
-## Feature engineering
+### Historical public fraud data
 
-ClaimForge derives operationally interpretable features including:
+FraudOracle / `carclaims` contains 15,420 motor claims and 923 fraud labels from **1994–1996**. `PolicyNumber` is removed; `Year` creates chronological holdouts and is excluded from model features.
 
-- claim-to-limit ratio;
-- claim-to-premium ratio;
-- repair-estimate gap;
-- deductible share;
-- late and very-late reporting indicators;
-- new-policy and repeat-claimant indicators;
-- remote repair facility;
-- high-value claim without police report;
-- weak corroboration;
-- a nonlinear suspicion interaction.
+| Train | Future test | Extra Trees ROC-AUC | Top-10% lift |
+|---|---:|---:|---:|
+| 1994 | 1995 | 0.739 | 2.26× |
+| 1994–1995 | 1996 | 0.757 | 2.11× |
 
-Schema checks fail early when required inputs are missing.
+On the final holdout, random ordering would find about 21 fraud labels among 408 reviews, balanced logistic found 30, and Extra Trees found 45. This is useful historical ranking evidence—not modern-carrier validation or a state-of-the-art claim.
 
-## Modeling choice
+### Cross-task insurance benchmark
 
-The initial champion is a histogram gradient-boosting classifier with numeric and categorical preprocessing. This choice balances nonlinear modeling power, CPU efficiency, reproducibility, and a relatively small dependency footprint.
+UCI COIL 2000 predicts caravan-policy ownership, not fraud. On the original official scoring capacity of 800 customers, ClaimForge balanced logistic found **120 of 238** policy owners. The organizer's linear benchmark found 118 and the competition winner found 121.
 
-The training workflow performs:
+This result establishes portability of the ranking and capacity-evaluation pipeline to a second insurance task. It does not validate fraud detection on a second dataset.
 
-- stratified train/validation splitting;
-- class weighting;
-- probability scoring;
-- business-cost threshold search;
-- ROC-AUC, average precision, Brier score, precision, recall, F1, and confusion-matrix reporting;
-- permutation feature importance;
-- artifact persistence with model version and creation timestamp.
+## Modeling and evaluation
 
-## Decision economics
+The repository uses transparent and nonlinear models rather than treating one algorithm as the product:
 
-ClaimForge treats each investigation as an investment decision.
+- rules and random ordering as operating baselines;
+- balanced logistic as a transparent statistical baseline;
+- tree ensembles for nonlinear ranking;
+- histogram gradient boosting in the synthetic product workflow;
+- ROC-AUC and PR-AUC for ranking;
+- Brier score and calibration error for probability quality;
+- fixed-capacity capture and lift for investigation relevance;
+- bootstrap intervals, chronological tests, seed stability, drift, and simulated missingness diagnostics.
+
+The public results are descriptive benchmark evidence. Comparing fixed candidates on a public test set does not create a new untouched confirmation set.
+
+## Assumption-driven investigation economics
+
+ClaimForge computes:
 
 ```text
-expected recovery = claim amount × fraud probability × recovery rate
-expected net value = expected recovery − review cost
+expected recovery = claim amount × estimated fraud probability × assumed recovery rate
+expected net value = expected recovery − assumed review cost
 ```
 
-Claims are ranked by expected net value and filtered through a hard capacity constraint. The capacity frontier shows how total value and value per review change as the investigation team expands.
+The default demonstration uses a $85 review cost and 55% recovery rate. Claim amounts and outcomes in the operating demonstration are generated. Capacity, cost, recovery rate, and stress shocks are editable assumptions.
 
-Ground-truth validation adds realized economics:
+Consequently, the dollar outputs are **sensitivity analysis**, not validated ROI or savings. A real business case requires carrier payments, investigation costs, recoveries, timing, mature outcomes, and a governed shadow-test design. See `docs/ECONOMIC_ASSUMPTIONS.md`.
 
-```text
-realized net value
-= captured fraudulent claim amount × recovery rate
-− number of reviews × review cost
-```
+## Case operations and feedback
 
-This makes the selected threshold and staffing recommendation auditable.
+Selected claims can become persistent cases with:
 
-## Validation outputs
+- assignment, priority, due date, and status;
+- guarded state transitions and optimistic locking;
+- timestamped investigator notes;
+- evidence snapshots linked to model version;
+- before/after audit events;
+- disposition, recovery, workload, and overdue metrics;
+- conservative feedback export.
 
-The delivery package includes:
+Only `recovered + suspected_fraud` and `cleared + legitimate` outcomes become labels. This prevents ambiguous closure from being treated as truth, but it does not solve selective-investigation bias.
 
-- lift and cumulative gains by score decile;
-- probability calibration by score band;
-- threshold economics;
-- capacity economics;
-- segment loss-ratio diagnostics;
-- stress scenarios;
-- a model approval gate;
-- a data quality gate;
-- a schema fingerprint and model manifest.
+## Evidence integrity and automated controls
+
+The demonstrated architecture includes:
+
+- append-only SQLite triggers for evidence, notes, and audit events;
+- conflicting-write rejection;
+- canonical payloads and SHA-256 verification;
+- checksum-gated model loading;
+- fail-closed API-key authentication;
+- actor fields excluded from mutable request bodies;
+- parameterized case filters;
+- Bandit, pip-audit, and adversarial runtime tests;
+- a public wording gate backed by a machine-readable evidence matrix.
+
+The security-control lane is self-authored automation executed separately from ordinary CI. It is not a third-party audit, penetration test, or enterprise certification. Append-only constraints and hashes are not signed provenance or protection from every privileged infrastructure threat.
 
 ## Product surfaces
 
-### Streamlit command center
+- **Streamlit:** command center, queue, segment analysis, stress lab, reserve lab, scoring, governance, backtesting, case operations, and feedback.
+- **FastAPI:** health, model card, single/batch scoring, portfolio analysis, case intake, transitions, notes, evidence, audit history, and feedback export.
+- **CLI:** data generation, quality gates, training, backtesting, case operations, and automated control execution.
+- **Delivery:** Docker, Docker Compose, multi-version CI, public demo, code-generated video, reports, evidence artifacts, and deployment configuration.
 
-The interactive UI supports:
+## What the project establishes
 
-- portfolio monitoring;
-- investigation queue tuning;
-- segment risk analysis;
-- stress testing;
-- chain-ladder reserving;
-- individual claim scoring;
-- executive business-case modeling;
-- lift, calibration, and threshold diagnostics;
-- downloadable executive reporting.
+- complete end-to-end system design rather than a notebook-only classifier;
+- strong insurance workflow and governance understanding;
+- reproducible historical chronological fraud-ranking signal;
+- model and operating baseline comparisons;
+- robust engineering and delivery discipline;
+- directly comparable cross-task COIL performance;
+- explicit separation of ranking, calibration, economics, security, and evidence claims.
 
-### FastAPI service
+## What remains unproven
 
-The API supports:
+- current performance on a modern insurer portfolio;
+- transfer across insurers, products, jurisdictions, and referral policies;
+- unbiased labels and legally sufficient subgroup treatment;
+- real investigation savings, recoveries, or reserve adequacy;
+- enterprise identity, privacy, persistence, security, and signed provenance;
+- incremental value in a governed shadow or live pilot.
 
-- health and version checks;
-- model-card retrieval;
-- single claim scoring;
-- batch scoring;
-- portfolio analysis;
-- optional API-key protection;
-- request IDs and processing-time headers;
-- human-readable reason codes.
+## Next decisive milestone
 
-### Executive report
-
-A single self-contained HTML file summarizes the model, queue economics, portfolio concentrations, stress losses, governance gates, and recommended operating decision. It is designed for a hiring manager, claims leader, or pilot client who will not inspect source code first.
-
-## Engineering quality
-
-The repository includes:
-
-- typed Python and Pydantic contracts;
-- unit and integration tests;
-- Ruff linting;
-- code coverage enforcement;
-- multi-version CI;
-- end-to-end product smoke tests;
-- CI-generated pilot artifacts;
-- non-root Docker deployment;
-- Docker Compose for API and dashboard;
-- reproducible configuration and seeded data generation.
-
-## Important limitations
-
-- Synthetic labels do not prove real-world fraud performance.
-- Production labels are delayed and affected by selective investigation.
-- Recovery rates and review costs vary by carrier and claim type.
-- A model can prioritize investigation; it should not automatically deny claims.
-- Production deployment requires privacy, security, legal, actuarial, and claims-governance review.
-
-## Next production milestones
-
-1. Replace random validation with temporal and out-of-time validation.
-2. Add investigator feedback and delayed-label handling.
-3. Add champion/challenger registration and immutable data snapshots.
-4. Add entity-link and graph features for organized fraud rings.
-5. Add fairness review appropriate to the operating jurisdiction.
-6. Integrate a claims platform through event-driven scoring.
-7. Measure incremental value with a randomized or phased operational rollout.
+The next meaningful step is not another feature. It is a de-identified modern claims sample and a governed shadow pilot that compares existing rules, transparent baselines, and ClaimForge under fixed capacity while measuring actual costs, recoveries, delayed outcomes, segment behavior, and workflow effects.

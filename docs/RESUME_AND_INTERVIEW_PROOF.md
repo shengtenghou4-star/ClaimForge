@@ -1,53 +1,58 @@
 # ClaimForge — Resume and Interview Proof
 
-Use the shortest version that fits the context. Every statement below is tied to reproducible repository evidence.
+Use the shortest version that fits the context. Every statement below is tied to repository evidence and stays inside the documented evidence boundary.
 
 ## Resume bullets
 
 ### Data Science / Applied ML
 
-- Built an audited insurance claims decision-intelligence system that converts fraud probabilities into capacity-constrained investigation queues, persistent case workflows, append-only evidence, and adjudication feedback.
-- Validated fraud ranking on 15,420 separately published motor claims using two chronological tests: ROC-AUC **0.739** for 1994→1995 and **0.757** for 1994–1995→1996, with **2.11×** top-decile review lift on the final holdout.
-- Added bootstrap uncertainty, probability calibration, score drift, five-seed stability, subgroup diagnostics, and missing-data stress; five-seed AUC standard deviation was **0.0021**, and AUC remained **0.710** after 20% simulated feature-cell missingness.
+- Built an insurance claims decision prototype that converts fraud probabilities into capacity-constrained investigation queues, persistent case workflows, append-only evidence controls, and conservative adjudication feedback.
+- Evaluated fraud ranking on 15,420 historical motor claims from 1994–1996 using two chronological tests: ROC-AUC **0.739** for 1994→1995 and **0.757** for 1994–1995→1996, with **2.11×** top-decile lift on the final holdout.
+- Benchmarked the 1996 holdout against random ordering and balanced logistic: Extra Trees found **45** fraud labels in 408 reviews versus about **21** randomly and **30** for logistic.
+- Added bootstrap uncertainty, probability calibration, score drift, five-seed stability, subgroup diagnostics, and simulated missing-data stress; AUC standard deviation was **0.0021**, and AUC remained **0.710** after 20% random feature-cell masking.
 
 ### Machine Learning Engineering
 
 - Shipped the platform through Streamlit, FastAPI, CLI, Docker Compose, GitHub Pages, and release-blocking GitHub Actions across Python 3.11/3.12.
-- Implemented fail-closed API authentication, trusted mutation identity, append-only SQLite evidence controls, SHA-256 model verification, optimistic locking, and a separate adversarial audit workflow.
-- Created reproducible public proof assets: an interactive demo, deterministic three-minute video, locked benchmark evidence, downloadable predictions, environment capture, and automated media and metric integrity gates.
+- Implemented fail-closed API authentication, trusted mutation identity, append-only SQLite constraints, SHA-256 evidence and model verification, optimistic locking, and a separate automated security-control workflow.
+- Created reproducible public proof assets: an interactive demo, code-generated three-minute video, locked benchmark evidence, holdout predictions, environment capture, and automated media, metric, and public-wording gates.
 
 ### Insurance / Risk Analytics
 
-- Designed a rules-plus-ML claims referral policy that ranks cases by expected recovery net of review cost under fixed investigation capacity rather than optimizing classification accuracy alone.
-- Connected fraud triage with segment loss diagnostics, severity/frequency stress, chain-ladder reserving, investigator workload, disposition, recovery, and conservative model-feedback labels.
-- Tested the ranking framework on the official UCI COIL 2000 insurance holdout, achieving ROC-AUC **0.718** and **2.86×** top-decile lift; reported a separate calibration champion rather than hiding the ranking/calibration tradeoff.
+- Designed a rules-plus-ML claims referral framework that ranks cases by expected recovery net of review cost under fixed capacity, with review cost and recovery rate explicitly identified as assumptions.
+- Connected fraud triage with segment loss diagnostics, severity/frequency scenarios, chain-ladder implementation, investigator workload, disposition, recovery, and conservative feedback labels.
+- Applied the ranking pipeline to the official UCI COIL 2000 insurance-marketing holdout; balanced logistic found **120 of 238** policy owners in the top 800 customers, compared with **118** for the organizer's linear benchmark and **121** for the competition winner.
 
 ## Thirty-second interview answer
 
-> ClaimForge is an insurance claims decision system, not just a fraud classifier. It prioritizes investigations under a staffing limit, estimates economic value, creates persistent cases, freezes evidence, records every transition, and safely exports mature outcomes for retraining. I validated it on two future-year motor-claim tests and a second official insurance holdout. The final fraud holdout reached 0.757 AUC and 2.11 times random review yield, while five random seeds had only 0.0021 AUC standard deviation. I also built a separate adversarial audit lane so authentication, evidence integrity, label governance, and model-artifact tampering can block release.
+> ClaimForge is an insurance claims decision prototype, not just a classifier. It prioritizes investigations under a staffing limit, creates persistent cases, applies append-only and checksum controls, records transitions, and exports conservative mature outcomes for retraining. On historical 1994–1996 motor claims, the final future-year holdout reached 0.757 AUC and 2.11 times random top-decile yield; five seeds had only 0.0021 AUC standard deviation. I also tested the general ranking pipeline on the official COIL 2000 insurance task, where it found 120 of 238 policy owners at the original 800-customer capacity, one below the competition winner. The dollar outputs are assumption-driven scenarios, and the separate security lane is self-authored automation rather than third-party assurance.
 
 ## Three-minute interview structure
 
 1. **Business problem** — investigation teams cannot review every claim; false referrals consume scarce adjuster time.
-2. **Decision design** — rank by expected recovery less review cost under a hard capacity, while retaining transparent rules.
+2. **Decision design** — rank by expected recovery less review cost under a hard capacity, while keeping assumptions and rules visible.
 3. **Operating system** — intake, scoring, queue, assignment, notes, transitions, evidence integrity, recovery, feedback.
-4. **Validation discipline** — chronological holdouts, uncertainty, calibration, capacity curves, drift, seeds, missingness, segments.
-5. **External evidence** — two future-year fraud tests plus UCI COIL 2000 official insurance holdout.
-6. **Governance** — human review only, fail-closed authentication, append-only evidence, conservative labels, separate audit lane.
-7. **Boundary** — public data demonstrates reproducibility and ranking signal; carrier ROI requires a governed shadow pilot.
+4. **Historical fraud evidence** — chronological holdouts, uncertainty, calibration, capacity curves, drift, seeds, missingness, and segments.
+5. **Baseline context** — random ordering, balanced logistic, Extra Trees, and theoretical upper bound.
+6. **Cross-task evidence** — COIL 2000 policy-ownership benchmark and original competition results; explicitly not fraud.
+7. **Governance** — human review only, fail-closed authentication, append-only constraints, conservative labels, automated control lane.
+8. **Boundary** — old public data and synthetic economics do not establish modern carrier ROI or production approval.
 
 ## Technical questions to invite
 
 - Why can ROC-AUC improve while probability calibration remains poor?
-- Why did balanced logistic win COIL ranking while Extra Trees won calibration?
+- Why does the 2.11× lift remain useful even though the theoretical top-decile ceiling is 10×?
+- Why did balanced logistic lead COIL ranking while Extra Trees led calibration?
+- Why is COIL's 120-of-238 result directly comparable to the original challenge but irrelevant to fraud validation?
 - What does the second future-year test add beyond one 1996 holdout?
 - Why is the historical Liability subgroup a warning rather than a result to hide?
-- How does selective investigation bias the feedback labels?
-- Why is expected net value a better queue objective than a fixed probability threshold?
-- Which controls belong in the application, database, gateway, and independent audit lane?
+- How does selective investigation bias feedback labels?
+- Which controls belong in the application, database, gateway, and automated security lane?
 
 ## Claims not to make
 
-Do not call ClaimForge carrier-proven, production-certified, unbiased, fair, or revenue-generating. Do not turn public benchmark lift into dollar savings. The defensible claim is:
+Do not call ClaimForge modern-carrier validated, state of the art, fair, unbiased, production approved, externally assured, or revenue generating. Do not convert public benchmark lift into dollar savings. Do not describe COIL 2000 as fraud evidence.
 
-> ClaimForge is a production-oriented insurance decision prototype with audited controls, reproducible external validation, and an explicit path to a governed carrier shadow pilot.
+The defensible claim is:
+
+> ClaimForge is a production-oriented insurance decision prototype with a complete operating workflow, historical chronological fraud-ranking evidence, an official cross-task insurance benchmark, self-authored automated controls, and an explicit path to a governed carrier shadow pilot.

@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "claimforge"
 version = "0.6.0"
-description = "Audited insurance claims decision intelligence with external validation, case operations, and portfolio risk analytics."
+description = "Insurance fraud ranking, claims operations, adjudication feedback, and portfolio risk prototype."
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
@@ -40,6 +40,7 @@ audit = ["bandit[toml]>=1.7.10", "pip-audit>=2.7.3"]
 claimforge = "claimforge.cli:app"
 claimforge-cases = "claimforge.case_cli:app"
 claimforge-audit = "claimforge.audit_agent:app"
+claimforge-controls = "claimforge.security_controls:app"
 
 [project.urls]
 Homepage = "https://github.com/shengtenghou4-star/7"
@@ -76,7 +77,7 @@ select = ["E", "F", "I", "B", "UP"]
 ignore = ["B008", "B904", "E501"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["claimforge", "run_external_benchmark"]
+known-first-party = ["claimforge", "run_external_benchmark", "render_demo_video"]
 
 [tool.bandit]
 exclude_dirs = ["tests"]

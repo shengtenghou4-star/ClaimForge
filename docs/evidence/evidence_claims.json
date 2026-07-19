@@ -1,0 +1,42 @@
+{
+  "schema_version": "1.0",
+  "project": "ClaimForge",
+  "claims": [
+    {
+      "id": "synthetic-operating-proof",
+      "evidence": "Seeded synthetic claims, strict out-of-time backtest, persistent case workflow, API, UI, Docker, CI, and generated reports.",
+      "supported_wording": "End-to-end operating architecture demonstrated on reproducible synthetic data.",
+      "not_established": "Current fraud performance, real recoveries, or production effectiveness at an insurer."
+    },
+    {
+      "id": "historical-fraud-ranking",
+      "evidence": "FraudOracle motor claims from 1994–1996 with expanding-window tests, fixed model specifications, bootstrap intervals, capacity curves, calibration, drift, seed stability, and missingness stress.",
+      "supported_wording": "Historical public-data evidence of chronological fraud-ranking signal and robustness under the tested conditions.",
+      "not_established": "Transfer to modern fraud patterns, another insurer, another jurisdiction, a live investigation policy, or state-of-the-art performance."
+    },
+    {
+      "id": "coil-cross-task-benchmark",
+      "evidence": "Official UCI COIL 2000 train/test split; balanced logistic found 120 of 238 policy owners in the top 800 customers, compared with 118 for the official linear benchmark and 121 for the competition winner.",
+      "supported_wording": "The ranking and capacity-evaluation pipeline transfers to a second real insurance business task.",
+      "not_established": "A second fraud result or cross-dataset validation of fraud detection."
+    },
+    {
+      "id": "economic-sensitivity",
+      "evidence": "Explicit synthetic claim amounts, fraud outcomes, review-cost assumptions, recovery-rate assumptions, capacity settings, and scenario controls.",
+      "supported_wording": "Assumption-driven investigation economics and sensitivity analysis.",
+      "not_established": "Validated savings, ROI, recoveries, reserve adequacy, or business value at a real carrier."
+    },
+    {
+      "id": "security-control-lane",
+      "evidence": "A self-authored automated workflow running Bandit, pip-audit, adversarial API/database tests, and release-blocking controls separately from ordinary product CI.",
+      "supported_wording": "Automated security and integrity control lane with release-blocking tests.",
+      "not_established": "A third-party audit, independent assurance opinion, penetration test, SOC report, or enterprise certification."
+    },
+    {
+      "id": "evidence-integrity",
+      "evidence": "SQLite triggers reject updates and deletion, conflicting writes fail, SHA-256 digests are verified, and model artifacts require checksum sidecars.",
+      "supported_wording": "Append-only database constraints and integrity verification within the demonstrated architecture.",
+      "not_established": "Globally immutable evidence, signed provenance, tamper-proof infrastructure, or protection from a fully privileged infrastructure administrator."
+    }
+  ]
+}
