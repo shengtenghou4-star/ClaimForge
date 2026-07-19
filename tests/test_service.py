@@ -3,7 +3,7 @@ from __future__ import annotations
 from fastapi.testclient import TestClient
 
 from claimforge.modeling import save_bundle
-from claimforge.service import create_app, get_bundle, get_case_store
+from claimforge.service import create_app, get_bundle, get_case_store, get_evidence_store
 
 
 def _payload() -> dict[str, object]:
@@ -37,6 +37,7 @@ def _client(tmp_path, monkeypatch, model_bundle) -> TestClient:
     monkeypatch.setenv("CLAIMFORGE_DB_PATH", str(tmp_path / "claimforge.db"))
     get_bundle.cache_clear()
     get_case_store.cache_clear()
+    get_evidence_store.cache_clear()
     return TestClient(create_app())
 
 
@@ -45,6 +46,7 @@ def test_api_health_and_score(tmp_path, monkeypatch, model_bundle):
     health = client.get("/health").json()
     assert health["model_ready"] is True
     assert health["case_store_ready"] is True
+    assert health["evidence_store_ready"] is True
     response = client.post("/score", json=_payload())
     assert response.status_code == 200
     body = response.json()
@@ -81,6 +83,12 @@ def test_case_operations_api_runs_full_investigation_workflow(
     assert case["status"] == "new"
     assert case["version"] == 1
 
+    evidence = client.get(f"/cases/{case['id']}/evidence")
+    assert evidence.status_code == 200
+    assert evidence.json()["claim_id"] == "CLM-API-001"
+    assert evidence.json()["payload"]["claim_amount"] == 14200.0
+    assert evidence.json()["model_version"]
+
     transition = client.patch(
         f"/cases/{case['id']}",
         json={
@@ -104,18 +112,52 @@ def test_case_operations_api_runs_full_investigation_workflow(
     detail = client.get(f"/cases/{case['id']}")
     assert detail.status_code == 200
     assert len(detail.json()["notes"]) == 2
+    assert detail.json()["version"] == 3
 
-    listing = client.get("/cases", params={"status": "triaged"})
+    investigating = client.patch(
+        f"/cases/{case['id']}",
+        json={
+            "status": "investigating",
+            "actor": "alice",
+            "expected_version": 3,
+        },
+    )
+    assert investigating.status_code == 200
+    assert investigating.json()["version"] == 4
+
+    cleared = client.patch(
+        f"/cases/{case['id']}",
+        json={
+            "status": "cleared",
+            "actor": "alice",
+            "disposition": "legitimate",
+            "expected_version": 4,
+        },
+    )
+    assert cleared.status_code == 200
+    assert cleared.json()["status"] == "cleared"
+
+    listing = client.get("/cases", params={"status": "cleared"})
     assert listing.status_code == 200
     assert len(listing.json()) == 1
 
     audit = client.get(f"/cases/{case['id']}/audit")
     assert audit.status_code == 200
-    assert len(audit.json()["events"]) == 3
+    assert len(audit.json()["events"]) == 5
 
     metrics = client.get("/cases/metrics")
     assert metrics.status_code == 200
     assert metrics.json()["total_cases"] == 1
+
+    feedback = client.get("/cases/feedback/summary")
+    assert feedback.status_code == 200
+    assert feedback.json()["adjudicated_cases"] == 1
+    assert feedback.json()["negative_cases"] == 1
+
+    export = client.get("/cases/feedback/export")
+    assert export.status_code == 200
+    assert "adjudicated_label" in export.text
+    assert "CLM-API-001" in export.text
 
     duplicate = client.post(
         "/cases/from-score",
