@@ -1,6 +1,11 @@
 from __future__ import annotations
 
+import argparse
+from pathlib import Path
+
 import render_demo_video as base
+
+TARGET_SECONDS = 180.0
 
 scenes = list(base.SCENES)
 scenes[3] = base.Scene(
@@ -75,8 +80,165 @@ scenes[8] = base.Scene(
     ),
     "close",
 )
-base.SCENES = tuple(scenes)
+SCOPED_SCENES = tuple(scenes)
+
+
+def build_scoped_video(output_dir: Path) -> dict[str, Path | float]:
+    ffmpeg = base.require_command("ffmpeg")
+    base.require_command("ffprobe")
+    espeak = base.require_command("espeak")
+    output_dir.mkdir(parents=True, exist_ok=True)
+    video_path = output_dir / "claimforge-demo.mp4"
+    subtitle_path = output_dir / "claimforge-demo.vtt"
+    poster_path = output_dir / "claimforge-demo-poster.png"
+
+    with base.tempfile.TemporaryDirectory(prefix="claimforge-video-") as temporary:
+        workspace = Path(temporary)
+        prepared: list[tuple[int, base.Scene, Path, Path, Path]] = []
+        raw_seconds = 0.0
+
+        for index, scene in enumerate(SCOPED_SCENES, 1):
+            slide = workspace / f"{scene.key}.png"
+            narration = workspace / f"{scene.key}.wav"
+            clip = workspace / f"{scene.key}.mp4"
+            base.render_slide(scene, index, slide)
+            base.run(
+                [
+                    espeak,
+                    "-v",
+                    "en-us",
+                    "-s",
+                    str(base.SPEECH_RATE),
+                    "-p",
+                    "42",
+                    "-a",
+                    "170",
+                    "-w",
+                    str(narration),
+                    scene.narration,
+                ]
+            )
+            raw_seconds += base.wav_duration(narration) + base.TAIL_SECONDS
+            prepared.append((index, scene, slide, narration, clip))
+            if index == 1:
+                base.shutil.copyfile(slide, poster_path)
+
+        speed_up = raw_seconds / TARGET_SECONDS
+        if not 0.5 <= speed_up <= 2.0:
+            raise SystemExit(f"Unsupported narration speed factor: {speed_up:.3f}")
+
+        clips: list[Path] = []
+        captions = ["WEBVTT", ""]
+        cursor = 0.0
+        for index, scene, slide, narration, clip in prepared:
+            duration = (base.wav_duration(narration) + base.TAIL_SECONDS) / speed_up
+            base.run(
+                [
+                    ffmpeg,
+                    "-y",
+                    "-loglevel",
+                    "error",
+                    "-loop",
+                    "1",
+                    "-framerate",
+                    str(base.FPS),
+                    "-i",
+                    str(slide),
+                    "-i",
+                    str(narration),
+                    "-filter_complex",
+                    f"[1:a]atempo={speed_up:.8f},apad=pad_dur={base.TAIL_SECONDS / speed_up:.8f}[a]",
+                    "-map",
+                    "0:v",
+                    "-map",
+                    "[a]",
+                    "-t",
+                    f"{duration:.8f}",
+                    "-c:v",
+                    "libx264",
+                    "-preset",
+                    "veryfast",
+                    "-tune",
+                    "stillimage",
+                    "-crf",
+                    "27",
+                    "-pix_fmt",
+                    "yuv420p",
+                    "-r",
+                    str(base.FPS),
+                    "-c:a",
+                    "aac",
+                    "-b:a",
+                    "96k",
+                    "-ar",
+                    "44100",
+                    "-ac",
+                    "2",
+                    "-movflags",
+                    "+faststart",
+                    str(clip),
+                ]
+            )
+            clips.append(clip)
+            captions.extend(
+                (
+                    str(index),
+                    f"{base.timestamp(cursor)} --> {base.timestamp(cursor + duration)}",
+                    scene.narration,
+                    "",
+                )
+            )
+            cursor += duration
+
+        concat_file = workspace / "concat.txt"
+        concat_file.write_text("".join(f"file '{path}'\n" for path in clips), encoding="utf-8")
+        base.run(
+            [
+                ffmpeg,
+                "-y",
+                "-loglevel",
+                "error",
+                "-f",
+                "concat",
+                "-safe",
+                "0",
+                "-i",
+                str(concat_file),
+                "-c",
+                "copy",
+                "-metadata",
+                "title=ClaimForge public product tour",
+                "-metadata",
+                "comment=Generated scenario evidence and historical public benchmarks; no production carrier performance claimed",
+                "-movflags",
+                "+faststart",
+                str(video_path),
+            ]
+        )
+        subtitle_path.write_text("\n".join(captions), encoding="utf-8")
+
+    return {
+        "video": video_path,
+        "subtitles": subtitle_path,
+        "poster": poster_path,
+        "duration": cursor,
+        "speed_up": speed_up,
+    }
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(
+        description="Render the evidence-scoped ClaimForge three-minute product tour."
+    )
+    parser.add_argument("--output-dir", type=Path, default=Path("site/media"))
+    arguments = parser.parse_args()
+    result = build_scoped_video(arguments.output_dir)
+    print(f"video={result['video']}")
+    print(f"subtitles={result['subtitles']}")
+    print(f"poster={result['poster']}")
+    print(f"duration_seconds={result['duration']:.3f}")
+    print(f"speed_up={result['speed_up']:.6f}")
 
 
 if __name__ == "__main__":
-    base.main()
+    main()
