@@ -1,12 +1,13 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 import pandas as pd
 from fastapi.testclient import TestClient
 
-from claimforge.service import create_app, get_bundle
+from claimforge.service import create_app, get_bundle, get_case_store, get_evidence_store
 
 REQUIRED_ARTIFACTS = {
     "model.joblib",
@@ -65,10 +66,13 @@ def main() -> None:
         if (artifact_dir / report_name).stat().st_size < 5_000:
             raise SystemExit(f"Generated report is unexpectedly small: {report_name}")
 
+    os.environ["CLAIMFORGE_ALLOW_UNAUTHENTICATED"] = "true"
     get_bundle.cache_clear()
+    get_case_store.cache_clear()
+    get_evidence_store.cache_clear()
     client = TestClient(create_app())
     health = client.get("/health")
-    if health.status_code != 200 or not health.json().get("model_ready"):
+    if health.status_code != 200 or health.json().get("status") != "ok":
         raise SystemExit(f"API health smoke gate failed: {health.text}")
 
     print(

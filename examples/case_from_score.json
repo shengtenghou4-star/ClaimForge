@@ -23,6 +23,5 @@
     "witness_count": 0
   },
   "assignee": "alice",
-  "priority": 1,
-  "actor": "pilot-intake"
+  "priority": 1
 }

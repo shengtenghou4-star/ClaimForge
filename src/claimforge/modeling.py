@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import hashlib
+import hmac
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -29,6 +31,10 @@ from .config import TrainingConfig
 from .features import CATEGORICAL_FEATURES, NUMERIC_FEATURES, TARGET_COLUMN, engineer_features
 
 MODEL_VERSION = "claimforge-hgb-v2"
+
+
+class ModelArtifactIntegrityError(OSError):
+    """Raised before deserialization when a model artifact is missing trust evidence or changed."""
 
 
 @dataclass
@@ -200,15 +206,41 @@ def train_model(
     )
 
 
+def _checksum_path(path: Path) -> Path:
+    return path.with_name(f"{path.name}.sha256")
+
+
+def _sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
 def save_bundle(bundle: ModelBundle, path: str | Path) -> Path:
     destination = Path(path)
     destination.parent.mkdir(parents=True, exist_ok=True)
     joblib.dump(bundle, destination)
+    _checksum_path(destination).write_text(
+        f"{_sha256_file(destination)}  {destination.name}\n",
+        encoding="utf-8",
+    )
     return destination
 
 
 def load_bundle(path: str | Path) -> ModelBundle:
-    bundle: Any = joblib.load(Path(path))
+    source = Path(path)
+    checksum_path = _checksum_path(source)
+    if not checksum_path.exists():
+        raise ModelArtifactIntegrityError(
+            f"Model checksum is missing: {checksum_path}. Regenerate the artifact with save_bundle()."
+        )
+    expected = checksum_path.read_text(encoding="utf-8").split()[0].strip().lower()
+    actual = _sha256_file(source)
+    if len(expected) != 64 or not hmac.compare_digest(expected, actual):
+        raise ModelArtifactIntegrityError("Model artifact checksum verification failed")
+    bundle: Any = joblib.load(source)  # nosec B301 -- SHA-256 verified local artifact
     if not isinstance(bundle, ModelBundle):
         raise TypeError("Artifact is not a ClaimForge ModelBundle")
     return bundle

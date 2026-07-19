@@ -5,6 +5,8 @@ from fastapi.testclient import TestClient
 from claimforge.modeling import save_bundle
 from claimforge.service import create_app, get_bundle, get_case_store, get_evidence_store
 
+ACTOR_HEADERS = {"X-Actor-ID": "alice"}
+
 
 def _payload() -> dict[str, object]:
     return {
@@ -31,10 +33,20 @@ def _payload() -> dict[str, object]:
     }
 
 
-def _client(tmp_path, monkeypatch, model_bundle) -> TestClient:
+def _client(
+    tmp_path,
+    monkeypatch,
+    model_bundle,
+    *,
+    allow_unauthenticated: bool = True,
+) -> TestClient:
     model_path = save_bundle(model_bundle, tmp_path / "model.joblib")
     monkeypatch.setenv("CLAIMFORGE_MODEL_PATH", str(model_path))
     monkeypatch.setenv("CLAIMFORGE_DB_PATH", str(tmp_path / "claimforge.db"))
+    if allow_unauthenticated:
+        monkeypatch.setenv("CLAIMFORGE_ALLOW_UNAUTHENTICATED", "true")
+    else:
+        monkeypatch.delenv("CLAIMFORGE_ALLOW_UNAUTHENTICATED", raising=False)
     get_bundle.cache_clear()
     get_case_store.cache_clear()
     get_evidence_store.cache_clear()
@@ -47,6 +59,7 @@ def test_api_health_and_score(tmp_path, monkeypatch, model_bundle):
     assert health["model_ready"] is True
     assert health["case_store_ready"] is True
     assert health["evidence_store_ready"] is True
+    assert health["authentication_ready"] is True
     response = client.post("/score", json=_payload())
     assert response.status_code == 200
     body = response.json()
@@ -55,12 +68,42 @@ def test_api_health_and_score(tmp_path, monkeypatch, model_bundle):
     assert isinstance(body["reason_codes"], list)
 
 
+def test_api_fails_closed_when_authentication_is_not_configured(
+    tmp_path, monkeypatch, model_bundle
+):
+    monkeypatch.delenv("CLAIMFORGE_API_KEY", raising=False)
+    client = _client(
+        tmp_path,
+        monkeypatch,
+        model_bundle,
+        allow_unauthenticated=False,
+    )
+    health = client.get("/health").json()
+    assert health["status"] == "degraded"
+    assert health["authentication_ready"] is False
+    response = client.post("/score", json=_payload())
+    assert response.status_code == 503
+    assert "authentication is not configured" in response.json()["detail"]
+
+
 def test_api_validates_financial_relationships(tmp_path, monkeypatch, model_bundle):
     client = _client(tmp_path, monkeypatch, model_bundle)
     payload = _payload()
     payload["deductible"] = 100_000
     response = client.post("/score", json=payload)
     assert response.status_code == 422
+
+
+def test_case_mutations_require_trusted_actor_header(tmp_path, monkeypatch, model_bundle):
+    client = _client(tmp_path, monkeypatch, model_bundle)
+    body = {"claim_id": "CLM-NO-ACTOR", "claim": _payload()}
+    assert client.post("/cases/from-score", json=body).status_code == 400
+    spoofed = client.post(
+        "/cases/from-score",
+        json={**body, "actor": "spoofed-user"},
+        headers=ACTOR_HEADERS,
+    )
+    assert spoofed.status_code == 422
 
 
 def test_case_operations_api_runs_full_investigation_workflow(
@@ -74,8 +117,8 @@ def test_case_operations_api_runs_full_investigation_workflow(
             "claim": _payload(),
             "priority": 1,
             "assignee": "alice",
-            "actor": "triage-api",
         },
+        headers={"X-Actor-ID": "triage-api"},
     )
     assert create.status_code == 201
     case = create.json()
@@ -88,16 +131,17 @@ def test_case_operations_api_runs_full_investigation_workflow(
     assert evidence.json()["claim_id"] == "CLM-API-001"
     assert evidence.json()["payload"]["claim_amount"] == 14200.0
     assert evidence.json()["model_version"]
+    assert evidence.json()["integrity_valid"] is True
 
     transition = client.patch(
         f"/cases/{case['id']}",
         json={
             "status": "triaged",
-            "actor": "alice",
             "assignee": "alice",
             "expected_version": 1,
             "note": "Identity and policy checks completed.",
         },
+        headers=ACTOR_HEADERS,
     )
     assert transition.status_code == 200
     assert transition.json()["status"] == "triaged"
@@ -105,7 +149,8 @@ def test_case_operations_api_runs_full_investigation_workflow(
 
     note = client.post(
         f"/cases/{case['id']}/notes",
-        json={"author": "alice", "body": "Repair invoice requested."},
+        json={"body": "Repair invoice requested."},
+        headers=ACTOR_HEADERS,
     )
     assert note.status_code == 201
 
@@ -116,11 +161,8 @@ def test_case_operations_api_runs_full_investigation_workflow(
 
     investigating = client.patch(
         f"/cases/{case['id']}",
-        json={
-            "status": "investigating",
-            "actor": "alice",
-            "expected_version": 3,
-        },
+        json={"status": "investigating", "expected_version": 3},
+        headers=ACTOR_HEADERS,
     )
     assert investigating.status_code == 200
     assert investigating.json()["version"] == 4
@@ -129,10 +171,10 @@ def test_case_operations_api_runs_full_investigation_workflow(
         f"/cases/{case['id']}",
         json={
             "status": "cleared",
-            "actor": "alice",
             "disposition": "legitimate",
             "expected_version": 4,
         },
+        headers=ACTOR_HEADERS,
     )
     assert cleared.status_code == 200
     assert cleared.json()["status"] == "cleared"
@@ -144,6 +186,10 @@ def test_case_operations_api_runs_full_investigation_workflow(
     audit = client.get(f"/cases/{case['id']}/audit")
     assert audit.status_code == 200
     assert len(audit.json()["events"]) == 5
+    assert {event["actor"] for event in audit.json()["events"]} == {
+        "alice",
+        "triage-api",
+    }
 
     metrics = client.get("/cases/metrics")
     assert metrics.status_code == 200
@@ -153,6 +199,7 @@ def test_case_operations_api_runs_full_investigation_workflow(
     assert feedback.status_code == 200
     assert feedback.json()["adjudicated_cases"] == 1
     assert feedback.json()["negative_cases"] == 1
+    assert feedback.json()["integrity_status"] == "passed"
 
     export = client.get("/cases/feedback/export")
     assert export.status_code == 200
@@ -161,7 +208,8 @@ def test_case_operations_api_runs_full_investigation_workflow(
 
     duplicate = client.post(
         "/cases/from-score",
-        json={"claim_id": "CLM-API-001", "claim": _payload(), "actor": "api"},
+        json={"claim_id": "CLM-API-001", "claim": _payload()},
+        headers={"X-Actor-ID": "api"},
     )
     assert duplicate.status_code == 409
 

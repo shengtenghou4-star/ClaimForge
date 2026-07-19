@@ -34,6 +34,7 @@ def _payload() -> dict[str, object]:
 def test_explainable_score_and_portfolio_endpoint(tmp_path, monkeypatch, model_bundle):
     model_path = save_bundle(model_bundle, tmp_path / "model.joblib")
     monkeypatch.setenv("CLAIMFORGE_MODEL_PATH", str(model_path))
+    monkeypatch.setenv("CLAIMFORGE_ALLOW_UNAUTHENTICATED", "true")
     get_bundle.cache_clear()
     client = TestClient(create_app())
 
@@ -57,7 +58,7 @@ def test_explainable_score_and_portfolio_endpoint(tmp_path, monkeypatch, model_b
     assert body["stress_summary"]
 
 
-def test_optional_api_key_protection(tmp_path, monkeypatch, model_bundle):
+def test_api_key_protection(tmp_path, monkeypatch, model_bundle):
     model_path = save_bundle(model_bundle, tmp_path / "model.joblib")
     monkeypatch.setenv("CLAIMFORGE_MODEL_PATH", str(model_path))
     monkeypatch.setenv("CLAIMFORGE_API_KEY", "secret")
