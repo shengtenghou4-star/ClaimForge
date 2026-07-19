@@ -8,6 +8,9 @@ import numpy as np
 import pandas as pd
 import pytest
 
+pytest.importorskip("lightgbm")
+pytest.importorskip("xgboost")
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
 import run_external_vehicle_claims as external  # noqa: E402
