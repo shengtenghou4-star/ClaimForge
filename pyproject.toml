@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "claimforge"
-version = "0.3.0"
-description = "Pilot-ready insurance fraud, claims risk, case operations, and portfolio stress intelligence platform."
+version = "0.4.0"
+description = "Pilot-ready insurance fraud, claims operations, adjudication feedback, and portfolio risk platform."
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
