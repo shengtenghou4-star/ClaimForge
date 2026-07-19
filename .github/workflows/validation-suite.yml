@@ -1,0 +1,102 @@
+name: Expanded Validation Suite
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/run_validation_suite.py"
+      - "scripts/run_external_benchmark.py"
+      - "src/claimforge/validation.py"
+      - "tests/test_validation.py"
+      - "docs/VALIDATION_SUITE.md"
+      - "docs/evidence/validation_suite_results.json"
+      - "site/validation.html"
+      - ".github/workflows/validation-suite.yml"
+      - "pyproject.toml"
+  pull_request:
+    paths:
+      - "scripts/run_validation_suite.py"
+      - "scripts/run_external_benchmark.py"
+      - "src/claimforge/validation.py"
+      - "tests/test_validation.py"
+      - "docs/VALIDATION_SUITE.md"
+      - "docs/evidence/validation_suite_results.json"
+      - "site/validation.html"
+      - ".github/workflows/validation-suite.yml"
+      - "pyproject.toml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: validation-suite-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  expanded-insurance-validation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install validation dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+          mkdir -p artifacts/validation_suite
+          python -m pip freeze > artifacts/validation_suite/environment.txt
+      - name: Run expanded public insurance validation
+        run: |
+          python scripts/run_validation_suite.py \
+            --output-dir artifacts/validation_suite \
+            --bootstrap-repetitions 200
+      - name: Validate evidence shape and honesty boundaries
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          path = Path("artifacts/validation_suite/validation_results.json")
+          results = json.loads(path.read_text(encoding="utf-8"))
+          assert results["validation_version"] == "2.0"
+          assert len(results["motor_claims"]["temporal_splits"]) >= 2
+          assert len(results["motor_claims"]["robustness"]["seed_stability"]["runs"]) == 5
+          assert len(results["motor_claims"]["robustness"]["missingness_stress"]) == 4
+          assert results["coil_2000"]["dataset"]["train_rows"] == 5822
+          assert results["coil_2000"]["dataset"]["test_rows"] == 4000
+          assert results["coil_2000"]["dataset"]["features"] == 85
+          assert results["coil_2000"]["method"]["official_train_test_split"] is True
+          assert results["method"]["test_set_tuning"] is False
+          assert results["method"]["resampling"] is False
+          report = Path("artifacts/validation_suite/validation_report.md").read_text(encoding="utf-8")
+          required = [
+              "not a carrier pilot",
+              "not a finding of fairness",
+              "policy ownership, not fraud",
+              "Dollar value still requires approved carrier",
+          ]
+          missing = [item for item in required if item not in report]
+          if missing:
+              raise SystemExit(f"Missing validation boundaries: {missing}")
+          print("Validated expanded insurance evidence and honest scope boundaries")
+          PY
+      - name: Upload expanded validation evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: claimforge-expanded-validation
+          path: |
+            artifacts/validation_suite/validation_results.json
+            artifacts/validation_suite/validation_report.md
+            artifacts/validation_suite/motor_latest_predictions.csv
+            artifacts/validation_suite/coil_holdout_predictions.csv
+            artifacts/validation_suite/environment.txt
+          retention-days: 90
