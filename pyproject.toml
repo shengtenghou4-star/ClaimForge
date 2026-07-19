@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "claimforge"
-version = "0.5.0"
-description = "Audited insurance fraud, claims operations, adjudication feedback, and portfolio risk platform."
+version = "0.6.0"
+description = "Audited insurance claims decision intelligence with external validation, case operations, and portfolio risk analytics."
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
@@ -74,6 +74,9 @@ target-version = "py311"
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]
 ignore = ["B008", "B904", "E501"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["claimforge", "run_external_benchmark"]
 
 [tool.bandit]
 exclude_dirs = ["tests"]

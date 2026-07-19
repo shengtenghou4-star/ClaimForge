@@ -2,6 +2,36 @@
 
 All notable changes to ClaimForge are documented here.
 
+## 0.6.0 — Expanded external validation
+
+### Added
+
+- reusable capacity-curve, calibration, score-drift, subgroup, and seed-stability diagnostics;
+- expanding-window historical motor-claims tests for 1994→1995 and 1994–1995→1996;
+- 200-repeat bootstrap intervals, full 1%–30% review-capacity curves, Brier score, calibration error, and score PSI;
+- five-seed Extra Trees stability evidence;
+- simulated 5%, 10%, and 20% missing-data stress tests;
+- descriptive subgroup diagnostics for sex, accident area, agent type, fault, and base policy;
+- second external insurance-domain benchmark using the official UCI COIL 2000 train/test split;
+- separate ranking and calibration champion reporting;
+- locked compact validation evidence, public result page, recruiter scorecard, and detailed method report;
+- dedicated release-blocking `Expanded Validation Suite` workflow with preserved predictions and environment evidence.
+
+### Representative evidence
+
+- future-year motor ROC-AUC 0.739 and 0.757 across two chronological tests;
+- five-seed motor AUC range 0.7548–0.7604 with standard deviation 0.0021;
+- top-decile motor review lift 2.11× on the 1996 holdout;
+- motor AUC 0.710 and top-decile lift 2.07× after 20% simulated missing cells;
+- UCI COIL 2000 held-out ROC-AUC 0.718 and top-decile lift 2.86×.
+
+### Changed
+
+- package version advanced to 0.6.0;
+- project positioning now distinguishes synthetic economic proof, historical fraud validation, and cross-domain insurance ranking evidence;
+- model governance now treats ranking and probability calibration as separate champion objectives;
+- public claims explicitly distinguish diagnostic subgroup evidence from fairness or legal certification.
+
 ## 0.5.0 — Independent audit and mandatory remediation
 
 ### Added

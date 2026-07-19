@@ -1,0 +1,100 @@
+{
+  "validation_version": "2.0",
+  "generated_at": "2026-07-19T08:15:17.786718+00:00",
+  "source_commit": "8f182f0c1a4bb17c236175685f9fe790a6a87358",
+  "workflow_run_id": 29679463829,
+  "workflow_artifact_digest": "sha256:80b830dc9089447404de21641ca452270d75dcfc01d542b637596dd6000b820f",
+  "method": {
+    "test_set_tuning": false,
+    "resampling": false,
+    "bootstrap_repetitions": 200,
+    "capacity_fractions": [0.01, 0.02, 0.05, 0.1, 0.15, 0.2, 0.3]
+  },
+  "motor_claims": {
+    "dataset": {
+      "rows": 15420,
+      "positive_rows": 923,
+      "years": [1994, 1995, 1996],
+      "doi": "10.6084/m9.figshare.24994233.v1",
+      "license": "CC BY 4.0",
+      "sha256": "8b6aa59764ef4f8b058598d3e8f325ef3623f52f4b1cd4ef946baebb5ccfa9a6"
+    },
+    "expanding_window_tests": [
+      {
+        "train_years": [1994],
+        "test_year": 1995,
+        "model": "extra_trees",
+        "roc_auc": 0.7391921357360767,
+        "roc_auc_95_ci": [0.715241300010448, 0.760909243912863],
+        "average_precision": 0.11154334224816953,
+        "top_10_positive_capture": 0.22591362126245848,
+        "top_10_lift_vs_random": 2.2569639662662917
+      },
+      {
+        "train_years": [1994, 1995],
+        "test_year": 1996,
+        "model": "extra_trees",
+        "roc_auc": 0.7566874112894422,
+        "roc_auc_95_ci": [0.7289833351532858, 0.7838546272148862],
+        "average_precision": 0.11748649856816105,
+        "brier_score": 0.06093205057115803,
+        "expected_calibration_error_10_bins": 0.06368026444817422,
+        "top_10_capacity": 408,
+        "top_10_positives_found": 45,
+        "top_10_positive_capture": 0.2112676056338028,
+        "top_10_lift_vs_random": 2.1142294946147473
+      }
+    ],
+    "five_seed_stability": {
+      "seeds": [11, 23, 42, 71, 101],
+      "roc_auc_mean": 0.756627482379202,
+      "roc_auc_std": 0.002103109070859791,
+      "roc_auc_min": 0.7548398054130121,
+      "roc_auc_max": 0.7604147711419248,
+      "top_10_lift_min": 2.1142294946147473,
+      "top_10_lift_max": 2.3491438829052744
+    },
+    "missingness_stress": [
+      {"missing_fraction": 0.0, "roc_auc": 0.7566874112894422, "top_10_lift": 2.1142294946147473},
+      {"missing_fraction": 0.05, "roc_auc": 0.7502602176365687, "top_10_lift": 2.3491438829052744},
+      {"missing_fraction": 0.1, "roc_auc": 0.7407304290861447, "top_10_lift": 2.161212372272853},
+      {"missing_fraction": 0.2, "roc_auc": 0.7096286591209617, "top_10_lift": 2.0672466169566417}
+    ],
+    "subgroup_scope": "Descriptive diagnostics at one global top-10% queue cut; not fairness certification."
+  },
+  "coil_2000": {
+    "dataset": {
+      "train_rows": 5822,
+      "test_rows": 4000,
+      "features": 85,
+      "doi": "10.24432/C5630S",
+      "license": "CC BY 4.0",
+      "archive_sha256": "f5b5b1be439e0d8a058628d5a06e2851300dfa5be5fae968403907fb2e770720",
+      "target": "caravan policy ownership"
+    },
+    "ranking_champion": {
+      "model": "balanced_logistic",
+      "roc_auc": 0.7183835256590674,
+      "roc_auc_95_ci": [0.6875518820506696, 0.7517940623823014],
+      "average_precision": 0.14696956333335948,
+      "top_10_capacity": 400,
+      "top_10_positives_found": 68,
+      "top_10_positive_capture": 0.2857142857142857,
+      "top_10_lift_vs_random": 2.8571428571428577
+    },
+    "calibration_champion": {
+      "model": "extra_trees",
+      "roc_auc": 0.700177359620084,
+      "average_precision": 0.14754040491826959,
+      "brier_score": 0.07534880503268164,
+      "expected_calibration_error_10_bins": 0.06681923336165216
+    },
+    "scope": "Real insurance marketing benchmark; validates ranking discipline across an independent insurance domain, not fraud detection."
+  },
+  "limitations": [
+    "Historical public data is not a modern carrier pilot.",
+    "Subgroup diagnostics are not fairness or legal certification.",
+    "Simulated missingness does not reproduce every production data failure.",
+    "No dollar-value claim is supported without approved claim amounts, investigation costs, recoveries, and delayed outcomes."
+  ]
+}

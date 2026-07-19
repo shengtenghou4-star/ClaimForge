@@ -3,17 +3,15 @@
 [![CI](https://github.com/shengtenghou4-star/7/actions/workflows/ci.yml/badge.svg)](https://github.com/shengtenghou4-star/7/actions/workflows/ci.yml)
 [![Independent Audit](https://github.com/shengtenghou4-star/7/actions/workflows/independent-audit.yml/badge.svg)](https://github.com/shengtenghou4-star/7/actions/workflows/independent-audit.yml)
 [![External Benchmark](https://github.com/shengtenghou4-star/7/actions/workflows/external-benchmark.yml/badge.svg)](https://github.com/shengtenghou4-star/7/actions/workflows/external-benchmark.yml)
+[![Expanded Validation](https://github.com/shengtenghou4-star/7/actions/workflows/validation-suite.yml/badge.svg)](https://github.com/shengtenghou4-star/7/actions/workflows/validation-suite.yml)
 [![Live Demo](https://img.shields.io/badge/live-demo-59d9ff)](https://shengtenghou4-star.github.io/7/)
 [![3-Minute Tour](https://img.shields.io/badge/watch-3--minute%20tour-59e3a7)](https://shengtenghou4-star.github.io/7/video.html)
-[![Public Data Proof](https://img.shields.io/badge/public%20benchmark-2.11%C3%97%20lift-ffca69)](https://shengtenghou4-star.github.io/7/benchmark.html)
+[![Validation Evidence](https://img.shields.io/badge/external%20validation-2%20datasets-ffca69)](https://shengtenghou4-star.github.io/7/validation.html)
 ![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12-blue)
-![FastAPI](https://img.shields.io/badge/API-FastAPI-009688)
-![Streamlit](https://img.shields.io/badge/UI-Streamlit-FF4B4B)
-![Docker](https://img.shields.io/badge/deploy-Docker-2496ED)
-![Version](https://img.shields.io/badge/version-0.5.0-orange)
+![Version](https://img.shields.io/badge/version-0.6.0-orange)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
-**Audited insurance claims decision intelligence: fraud scoring, investigation economics, persistent case operations, evidence integrity, adjudication feedback, out-of-time validation, reserving, stress testing, API serving, and executive reporting.**
+**Audited insurance claims decision intelligence: fraud scoring, investigation economics, persistent case operations, evidence integrity, adjudication feedback, temporal validation, stress testing, reserving, API serving, and reproducible external evidence.**
 
 ClaimForge answers three operating questions:
 
@@ -21,74 +19,52 @@ ClaimForge answers three operating questions:
 
 > How much financial value should that prioritization create?
 
-> Once selected, how do we assign, investigate, audit, adjudicate, and safely reuse the resulting evidence?
+> Once selected, how do we assign, investigate, audit, adjudicate, and safely reuse the evidence?
 
-The repository runs without private data, paid APIs, or hidden services. Seeded synthetic claims prove the complete architecture and workflow; they do **not** prove production fraud performance.
+The repository runs without private data, paid APIs, or hidden services. Seeded synthetic claims prove the complete operating architecture and economics. Separately published public insurance data tests ranking generalization and robustness. Neither source proves current production performance at a real carrier.
 
-**[Open the interactive public demo →](https://shengtenghou4-star.github.io/7/)** · **[Watch the three-minute product tour →](https://shengtenghou4-star.github.io/7/video.html)** · **[Inspect the external benchmark →](https://shengtenghou4-star.github.io/7/benchmark.html)**
+**[Open the interactive demo →](https://shengtenghou4-star.github.io/7/)** · **[Watch the three-minute tour →](https://shengtenghou4-star.github.io/7/video.html)** · **[Inspect expanded validation →](https://shengtenghou4-star.github.io/7/validation.html)**
 
-The public demo exposes the product workflow, queue economics, a transparent claim-scenario simulator, and independent audit controls. The tour is generated from repository code with captions and an automated media-integrity gate. The external benchmark adds a separately published historical insurance dataset with locked provenance and a strict future-year test.
+## Evidence at a glance
 
-## Five-minute proof
-
-```bash
-python -m venv .venv
-source .venv/bin/activate        # Windows: .venv\Scripts\activate
-pip install -e ".[dev,dashboard,audit]"
-claimforge demo --rows 12000
-claimforge-audit --output-dir artifacts/independent_audit
-```
-
-Open:
-
-- `artifacts/executive_report.html`
-- `artifacts/backtest_report.html`
-- `artifacts/model_manifest.json`
-- `artifacts/independent_audit/audit_report.md`
-
-Launch the product in explicit isolated-demo mode:
-
-```bash
-export CLAIMFORGE_ALLOW_UNAUTHENTICATED=true
-streamlit run app/dashboard.py
-uvicorn claimforge.service:app --reload
-```
-
-For a shared deployment, configure `CLAIMFORGE_API_KEY` instead. Protected endpoints fail closed when neither a key nor the explicit isolated-demo override exists.
-
-## Representative seeded result
+### Synthetic end-to-end operating proof
 
 A reproducible 12,000-claim run with seed `42` produced:
 
 | Evidence | Result |
 |---|---:|
-| Random validation ROC-AUC | 0.741 |
 | Strict out-of-time ROC-AUC | 0.762 |
 | Hybrid realized value at 200 reviews | $503,131 |
 | Incremental value versus rules | +$29,341 |
 | Incremental value versus random selection | +$467,693 |
 | Fraud amount captured at 200 reviews | 67.9% |
-| Full-portfolio expected queue net value | $4.25M |
 | Chain-ladder indicated reserve | $2.10M |
 
-Re-estimate every economic metric on approved carrier data before making an operating decision.
+These dollar results are generated demonstration economics. Re-estimate them on approved carrier data before making an operating decision.
 
-## External public-data result
+### Historical motor-claims fraud validation
 
-A locked run on the separately published historical FraudOracle / `carclaims` motor-insurance dataset used 1994–1995 for training and held out all 1996 claims for testing:
+The separately published FraudOracle / `carclaims` dataset contains 15,420 historical motor claims and 923 fraud labels. `PolicyNumber` is removed and `Year` is used only to create chronological holdouts.
 
-| Evidence | Result |
-|---|---:|
-| Public claims | 15,420 |
-| Future-year test claims | 4,083 |
-| Extra Trees ROC-AUC | 0.757 |
-| 95% bootstrap interval | 0.732–0.783 |
-| Fraud found in top 10% queue | 45 of 213 |
-| Fraud labels captured in top 10% queue | 21.1% |
-| Review yield versus random ordering | 2.11× |
-| Review yield at top 5% capacity | 2.73× |
+| Train | Future test | ROC-AUC | 95% CI | Top-10% capture | Lift vs random |
+|---|---:|---:|---:|---:|---:|
+| 1994 | 1995 | 0.739 | 0.715–0.761 | 22.6% | 2.26× |
+| 1994–1995 | 1996 | 0.757 | 0.729–0.784 | 21.1% | 2.11× |
 
-The benchmark removes `PolicyNumber`, uses `Year` only for splitting, performs no resampling or test-set tuning, and records the public file checksum. It measures ranking and constrained review capture—not dollar savings—because the source has no reliable recovery economics. See the [public benchmark page](https://shengtenghou4-star.github.io/7/benchmark.html), [method report](docs/EXTERNAL_BENCHMARK.md), and [locked machine-readable evidence](docs/evidence/external_benchmark_results.json).
+Five fixed Extra Trees seeds produced AUC **0.7548–0.7604**, with standard deviation **0.0021**. After randomly masking 20% of holdout feature cells, AUC remained **0.710** and top-decile lift remained **2.07×**.
+
+### Second insurance-domain validation
+
+The official UCI COIL 2000 split contains 5,822 training rows and 4,000 held-out test rows. Its target is caravan-policy ownership—not fraud—so it tests transfer of imbalanced ranking and fixed-capacity decisioning to a second real insurance problem.
+
+| Model role | Model | ROC-AUC | 95% CI | Top-10% capture | Lift vs random |
+|---|---|---:|---:|---:|---:|
+| Ranking champion | Balanced Logistic | 0.718 | 0.688–0.752 | 28.6% | 2.86× |
+| Calibration champion | Extra Trees | 0.700 | 0.667–0.733 | 25.6% | 2.56× |
+
+The ranking and calibration champions differ. ClaimForge therefore reports ROC-AUC, PR-AUC, Brier score, calibration error, score drift, and capacity lift rather than selecting a model from one headline metric.
+
+See the [expanded validation report](docs/VALIDATION_SUITE.md), [locked evidence](docs/evidence/validation_suite_summary.json), and [public evidence page](https://shengtenghou4-star.github.io/7/validation.html).
 
 ## Complete operating loop
 
@@ -106,45 +82,53 @@ flowchart LR
     I --> J[Disposition and recovery]
     J --> K[Append-only evidence and audit]
     K --> L[Conservative feedback export]
-    F --> M[Out-of-time backtest]
-    F --> N[Segment risk and stress]
-    N --> O[Executive reports]
-    M --> O
+    F --> M[Temporal and external validation]
+    F --> N[Segment risk, stress, and reserves]
+    M --> O[Governance evidence]
+    N --> O
 ```
 
 A classifier is only one component. ClaimForge includes:
 
-- **Data contract** — required fields, duplicate checks, finite values, financial consistency, and schema fingerprint.
-- **Feature engineering** — severity ratios, reporting delay, policy tenure, repair gaps, corroboration, prior history, and nonlinear interactions.
-- **Modeling** — class-balanced gradient boosting, cost-sensitive threshold selection, probability metrics, permutation importance, and production refit.
-- **Model integrity** — every persisted joblib bundle receives a SHA-256 sidecar that is verified before deserialization.
-- **Hybrid decisioning** — transparent rules remain visible while ML contributes measured incremental value.
-- **Temporal validation** — earlier claims train the model; later claims compare hybrid, ML-only, rules, random, and oracle strategies.
-- **External validation** — separately published public claims, locked provenance, a future-year holdout, uncertainty intervals, and fixed-capacity review metrics.
-- **Investigation economics** — rank claims by expected recovery less review cost under a hard capacity limit.
-- **Case operations** — ownership, priority, due dates, notes, validated transitions, optimistic locking, and workload metrics.
-- **Evidence governance** — conflicting writes are rejected; evidence, notes, and audit events are append-only at the database layer.
-- **Feedback governance** — only `recovered + suspected_fraud` and `cleared + legitimate` outcomes become labels.
-- **Portfolio analytics** — segment loss ratios, fraud leakage, severity inflation, frequency shock, and combined downside.
-- **Actuarial analytics** — cumulative paid triangles and chain-ladder reserve estimation.
-- **Delivery** — Streamlit product surfaces, FastAPI, CLI tools, HTML reports, Docker, CI, public demo, video, and commercial documentation.
+- **Data contracts** — required fields, duplicate checks, finite values, financial consistency, and schema fingerprints.
+- **Modeling** — class-balanced gradient boosting, transparent baselines, cost-sensitive thresholding, probability metrics, and production refit.
+- **Decision economics** — rank claims by expected recovery less review cost under a hard investigation capacity.
+- **Temporal validation** — compare rules, ML, hybrid, random, and oracle strategies on later claims.
+- **External validation** — two future-year fraud tests, bootstrap uncertainty, calibration, score drift, seed stability, missing-data stress, subgroup diagnostics, and a second insurance domain.
+- **Case operations** — ownership, priority, due dates, notes, valid transitions, optimistic locking, and workload metrics.
+- **Evidence governance** — append-only evidence, audit events, and notes with SHA-256 integrity verification.
+- **Feedback governance** — only `recovered + suspected_fraud` and `cleared + legitimate` outcomes become model labels.
+- **Portfolio analytics** — segment loss ratios, fraud leakage, severity and frequency shocks, and chain-ladder reserves.
+- **Delivery** — Streamlit, FastAPI, CLI tools, HTML reports, Docker, CI, public demo, reproducible video, and commercial documentation.
 
-## Independent Audit Agent
+## Five-minute proof
 
-Ordinary CI asks whether the implementation behaves as intended. The separate Independent Audit Agent asks whether those intentions are secure, internally consistent, and honestly represented.
+```bash
+python -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+pip install -e ".[dev,dashboard,audit]"
+claimforge demo --rows 12000
+claimforge-audit --output-dir artifacts/independent_audit
+python scripts/run_validation_suite.py --output-dir artifacts/validation_suite
+```
 
-Critical and high findings block release. Current mandatory controls cover:
+Open:
 
-| Control | Requirement |
-|---|---|
-| AUTH-001 | Protected APIs fail closed without configured authentication. |
-| AUTH-002 | Mutation identity comes from `X-Actor-ID`, not spoofable JSON fields. |
-| EVID-001 | Evidence rejects overwrite attempts and database tampering. |
-| LABEL-001 | Ambiguous operational outcomes cannot become model labels. |
-| SQL-001 | Case filters resist injection payloads and bind all values. |
-| CI-001 | Audit checks run independently from ordinary product tests. |
+- `artifacts/executive_report.html`
+- `artifacts/backtest_report.html`
+- `artifacts/model_manifest.json`
+- `artifacts/independent_audit/audit_report.md`
+- `artifacts/validation_suite/validation_report.md`
 
-The dedicated workflow runs Bandit, pip-audit, live attack simulations, and exports machine- and human-readable evidence. See [Independent Audit Agent](docs/INDEPENDENT_AUDIT_AGENT.md).
+Launch the product in explicit isolated-demo mode:
+
+```bash
+export CLAIMFORGE_ALLOW_UNAUTHENTICATED=true
+streamlit run app/dashboard.py
+uvicorn claimforge.service:app --reload
+```
+
+For a shared deployment, configure `CLAIMFORGE_API_KEY`. Protected endpoints fail closed when neither a key nor the explicit isolated-demo override exists.
 
 ## Product surfaces
 
@@ -162,10 +146,6 @@ The Streamlit application includes:
 10. Operational Backtest
 11. Investigation Case Operations
 12. Adjudication Feedback
-
-```bash
-streamlit run app/dashboard.py
-```
 
 ## API
 
@@ -190,36 +170,24 @@ uvicorn claimforge.service:app --reload
 | GET | `/cases/{id}/evidence` | Integrity-verified evidence snapshot |
 | GET | `/cases/feedback/export` | Conservative adjudicated feedback CSV |
 
-Protected calls require `X-API-Key`. Case mutations additionally require a trusted actor header:
+Protected calls require `X-API-Key`. Mutations additionally require trusted `X-Actor-ID` identity supplied by an authenticated gateway in a real deployment.
 
-```bash
-curl -X POST http://localhost:8000/cases/from-score \
-  -H "Content-Type: application/json" \
-  -H "X-API-Key: $CLAIMFORGE_API_KEY" \
-  -H "X-Actor-ID: investigator-alice" \
-  --data @examples/case_from_score.json
-```
+## Independent Audit Agent
 
-A real deployment must populate actor identity through an authenticated gateway or service mesh; the header is a portable demonstration boundary.
+Ordinary CI asks whether the implementation behaves as intended. The separate audit lane asks whether those intentions are secure, internally consistent, and honestly represented.
 
-## Command line
+Release-blocking controls cover:
 
-```bash
-claimforge generate --rows 20000 --output data/generated/claims.csv
-claimforge quality-gate --data data/generated/claims.csv
-claimforge train --data data/generated/claims.csv --output artifacts/model.joblib
-claimforge backtest --data data/generated/claims.csv --capacity 200
-claimforge demo --rows 12000
+| Control | Requirement |
+|---|---|
+| AUTH-001 | Protected APIs fail closed without configured authentication. |
+| AUTH-002 | Mutation identity cannot come from spoofable JSON fields. |
+| EVID-001 | Evidence rejects overwrite attempts and database tampering. |
+| LABEL-001 | Ambiguous operational outcomes cannot become model labels. |
+| SQL-001 | Case filters resist injection payloads and bind all values. |
+| CI-001 | Audit checks run independently from ordinary product tests. |
 
-claimforge-cases import-queue --capacity 200 --assignee alice
-claimforge-cases list --status new --risk-band critical
-claimforge-cases transition CASE_ID triaged --actor alice --expected-version 1
-claimforge-cases note CASE_ID "Repair invoice requested." --author alice
-claimforge-cases metrics
-
-claimforge-audit --output-dir artifacts/independent_audit
-python scripts/run_external_benchmark.py --output-dir artifacts/external_benchmark
-```
+The workflow runs Bandit, pip-audit, live attack simulations, and exports machine- and human-readable evidence. Critical or high findings block release.
 
 ## Engineering gates
 
@@ -231,54 +199,32 @@ python scripts/smoke_test.py
 claimforge-audit --output-dir artifacts/independent_audit
 python scripts/render_demo_video.py --output-dir site/media
 python scripts/run_external_benchmark.py --output-dir artifacts/external_benchmark
+python scripts/run_validation_suite.py --output-dir artifacts/validation_suite
 ```
 
-GitHub Actions independently verifies:
-
-- Ruff on Python 3.11 and 3.12;
-- tests and branch-coverage enforcement;
-- full delivery-package generation;
-- persistent case and evidence operations;
-- temporal business-value smoke gates;
-- model checksum artifacts;
-- Bandit static analysis;
-- pip-audit dependency analysis;
-- adversarial runtime controls;
-- three-minute video duration, codec, frame size, captions, and poster;
-- public benchmark provenance, strict future-year split, locked metrics, and queue lift;
-- non-root Docker image construction.
-
-## Deployment
-
-```bash
-cp .env.example .env
-# Replace CLAIMFORGE_API_KEY with a strong random secret.
-docker compose up --build
-```
-
-The API and dashboard share a named persistent volume containing model artifacts and the portable SQLite case database. `docker-compose.yml` refuses to start the API without an explicit key. See [Deployment Guide](docs/DEPLOYMENT.md) and [Security Policy](SECURITY.md).
+GitHub Actions independently verifies Python 3.11/3.12, tests and coverage, product smoke, non-root Docker, static and dependency security, adversarial controls, public demo integrity, video codecs and duration, public-data provenance, locked validation metrics, robustness gates, and honesty boundaries.
 
 ## Review paths
 
-**Hiring manager:** [Interactive Demo](https://shengtenghou4-star.github.io/7/) · [Three-Minute Tour](https://shengtenghou4-star.github.io/7/video.html) · [External Benchmark](https://shengtenghou4-star.github.io/7/benchmark.html) · [Recruiter One-Pager](docs/RECRUITER_ONE_PAGER.md) · [Technical Case Study](docs/CASE_STUDY.md) · [Interview Guide](docs/INTERVIEW_GUIDE.md) · [Demo Script](docs/DEMO_SCRIPT.md)
+**Hiring manager:** [Interactive Demo](https://shengtenghou4-star.github.io/7/) · [Three-Minute Tour](https://shengtenghou4-star.github.io/7/video.html) · [Expanded Validation](https://shengtenghou4-star.github.io/7/validation.html) · [Recruiter One-Pager](docs/RECRUITER_ONE_PAGER.md) · [Technical Case Study](docs/CASE_STUDY.md) · [Interview Guide](docs/INTERVIEW_GUIDE.md)
 
 **Pilot buyer:** [Commercial Playbook](docs/COMMERCIAL_PLAYBOOK.md) · executive report · temporal backtest · case operations console
 
-**Engineer or model reviewer:** `modeling.py` · `backtesting.py` · `casework.py` · `case_evidence.py` · `audit_agent.py` · `service.py` · [external benchmark runner](scripts/run_external_benchmark.py)
+**Engineer or model reviewer:** `modeling.py` · `backtesting.py` · `validation.py` · `casework.py` · `case_evidence.py` · `audit_agent.py` · `service.py`
 
 ## Honest limitations
 
 - Synthetic outcomes demonstrate architecture and economics, not carrier fraud performance.
-- The external benchmark is historical public data, not a modern carrier pilot or proof of cross-carrier transfer.
-- The public benchmark has no reliable recovery economics, so it supports no dollar-savings claim.
-- Real labels are delayed, selectively investigated, and influenced by the current referral policy.
-- Excluding ambiguous outcomes does not remove selective-investigation bias.
-- Protected-class, subgroup, privacy, and jurisdictional reviews remain required.
-- SHA-256 checks detect accidental or unauthorized artifact changes but do not replace signed provenance and controlled storage.
-- SQLite is appropriate for a portable demonstration, not a multi-node carrier deployment.
-- API-key and header identity are demonstration controls, not enterprise IAM or RBAC.
-- Production use requires privacy, security, legal, actuarial, claims, and model-risk review.
-- ClaimForge prioritizes qualified human review. Automatic claim denial, cancellation, adverse pricing, or criminal accusation is outside its intended use.
+- Historical public fraud data does not prove transfer to a modern carrier, product, jurisdiction, or investigation policy.
+- COIL 2000 validates a second insurance ranking problem, not a second fraud dataset.
+- Subgroup tables expose differences but do not establish fairness or legal compliance.
+- Simulated missingness cannot reproduce every operational data failure.
+- Real labels are delayed, selectively investigated, and influenced by the existing referral policy.
+- Public datasets contain no reliable recovery economics, so they support no dollar-savings claim.
+- SHA-256 detects artifact changes but does not replace signed provenance and controlled storage.
+- SQLite and API-key/header identity are portable demonstration controls, not enterprise infrastructure or IAM.
+- Production use requires privacy, security, legal, actuarial, claims, fairness, and model-risk review.
+- ClaimForge prioritizes qualified human review. Automatic denial, cancellation, adverse pricing, or criminal accusation is outside its intended use.
 
 ## License
 
