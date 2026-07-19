@@ -3,7 +3,7 @@ from __future__ import annotations
 from fastapi.testclient import TestClient
 
 from claimforge.modeling import save_bundle
-from claimforge.service import create_app, get_bundle
+from claimforge.service import create_app, get_bundle, get_case_store
 
 
 def _payload() -> dict[str, object]:
@@ -31,25 +31,108 @@ def _payload() -> dict[str, object]:
     }
 
 
-def test_api_health_and_score(tmp_path, monkeypatch, model_bundle):
+def _client(tmp_path, monkeypatch, model_bundle) -> TestClient:
     model_path = save_bundle(model_bundle, tmp_path / "model.joblib")
     monkeypatch.setenv("CLAIMFORGE_MODEL_PATH", str(model_path))
+    monkeypatch.setenv("CLAIMFORGE_DB_PATH", str(tmp_path / "claimforge.db"))
     get_bundle.cache_clear()
-    client = TestClient(create_app())
-    assert client.get("/health").json()["model_ready"] is True
+    get_case_store.cache_clear()
+    return TestClient(create_app())
+
+
+def test_api_health_and_score(tmp_path, monkeypatch, model_bundle):
+    client = _client(tmp_path, monkeypatch, model_bundle)
+    health = client.get("/health").json()
+    assert health["model_ready"] is True
+    assert health["case_store_ready"] is True
     response = client.post("/score", json=_payload())
     assert response.status_code == 200
     body = response.json()
     assert 0 <= body["fraud_probability"] <= 1
     assert body["decision"] in {"review", "clear"}
+    assert isinstance(body["reason_codes"], list)
 
 
 def test_api_validates_financial_relationships(tmp_path, monkeypatch, model_bundle):
-    model_path = save_bundle(model_bundle, tmp_path / "model.joblib")
-    monkeypatch.setenv("CLAIMFORGE_MODEL_PATH", str(model_path))
-    get_bundle.cache_clear()
-    client = TestClient(create_app())
+    client = _client(tmp_path, monkeypatch, model_bundle)
     payload = _payload()
     payload["deductible"] = 100_000
     response = client.post("/score", json=payload)
     assert response.status_code == 422
+
+
+def test_case_operations_api_runs_full_investigation_workflow(
+    tmp_path, monkeypatch, model_bundle
+):
+    client = _client(tmp_path, monkeypatch, model_bundle)
+    create = client.post(
+        "/cases/from-score",
+        json={
+            "claim_id": "CLM-API-001",
+            "claim": _payload(),
+            "priority": 1,
+            "assignee": "alice",
+            "actor": "triage-api",
+        },
+    )
+    assert create.status_code == 201
+    case = create.json()
+    assert case["claim_id"] == "CLM-API-001"
+    assert case["status"] == "new"
+    assert case["version"] == 1
+
+    transition = client.patch(
+        f"/cases/{case['id']}",
+        json={
+            "status": "triaged",
+            "actor": "alice",
+            "assignee": "alice",
+            "expected_version": 1,
+            "note": "Identity and policy checks completed.",
+        },
+    )
+    assert transition.status_code == 200
+    assert transition.json()["status"] == "triaged"
+    assert transition.json()["version"] == 2
+
+    note = client.post(
+        f"/cases/{case['id']}/notes",
+        json={"author": "alice", "body": "Repair invoice requested."},
+    )
+    assert note.status_code == 201
+
+    detail = client.get(f"/cases/{case['id']}")
+    assert detail.status_code == 200
+    assert len(detail.json()["notes"]) == 2
+
+    listing = client.get("/cases", params={"status": "triaged"})
+    assert listing.status_code == 200
+    assert len(listing.json()) == 1
+
+    audit = client.get(f"/cases/{case['id']}/audit")
+    assert audit.status_code == 200
+    assert len(audit.json()["events"]) == 3
+
+    metrics = client.get("/cases/metrics")
+    assert metrics.status_code == 200
+    assert metrics.json()["total_cases"] == 1
+
+    duplicate = client.post(
+        "/cases/from-score",
+        json={"claim_id": "CLM-API-001", "claim": _payload(), "actor": "api"},
+    )
+    assert duplicate.status_code == 409
+
+
+def test_api_key_can_protect_operational_endpoints(tmp_path, monkeypatch, model_bundle):
+    monkeypatch.setenv("CLAIMFORGE_API_KEY", "secret-key")
+    client = _client(tmp_path, monkeypatch, model_bundle)
+    assert client.post("/score", json=_payload()).status_code == 401
+    assert (
+        client.post(
+            "/score",
+            json=_payload(),
+            headers={"X-API-Key": "secret-key"},
+        ).status_code
+        == 200
+    )
