@@ -26,6 +26,11 @@ jobs:
           cache: pip
       - run: python -m pip install --upgrade pip
       - run: pip install -e ".[dev]"
+      - name: Build Ruff auto-fix patch
+        shell: bash
+        run: |
+          ruff check . --fix || true
+          git diff -- . > ruff-fixes.patch
       - name: Lint
         shell: bash
         run: |
@@ -36,7 +41,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ruff-report-${{ matrix.python-version }}
-          path: ruff-report.txt
+          path: |
+            ruff-report.txt
+            ruff-fixes.patch
       - name: Test
         shell: bash
         run: |
