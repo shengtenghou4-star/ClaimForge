@@ -26,11 +26,6 @@ jobs:
           cache: pip
       - run: python -m pip install --upgrade pip
       - run: pip install -e ".[dev]"
-      - name: Build Ruff auto-fix patch
-        shell: bash
-        run: |
-          ruff check . --fix || true
-          git diff -- . > ruff-fixes.patch
       - name: Lint
         shell: bash
         run: |
@@ -41,9 +36,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ruff-report-${{ matrix.python-version }}
-          path: |
-            ruff-report.txt
-            ruff-fixes.patch
+          path: ruff-report.txt
       - name: Test
         shell: bash
         run: |
@@ -74,6 +67,16 @@ jobs:
           cache: pip
       - run: pip install -e ".[dev,dashboard]"
       - run: claimforge demo --rows 2500
+      - name: Exercise persistent case operations
+        run: |
+          claimforge-cases import-queue \
+            --data artifacts/scored_claims.csv \
+            --database artifacts/claimforge.db \
+            --capacity 25 \
+            --model-version ci-smoke
+          claimforge-cases metrics \
+            --database artifacts/claimforge.db \
+            > artifacts/case_metrics.json
       - run: python scripts/smoke_test.py
       - uses: actions/upload-artifact@v4
         with:
@@ -87,6 +90,8 @@ jobs:
             artifacts/backtest_summary.csv
             artifacts/lift_table.csv
             artifacts/capacity_frontier.csv
+            artifacts/claimforge.db
+            artifacts/case_metrics.json
 
   container:
     needs: product-smoke
