@@ -1,0 +1,47 @@
+\section{Data and Experimental Protocol}
+\subsection{Datasets and Boundaries}
+Table~\ref{tab:data} summarizes the four datasets and the claims each can support.
+
+\begin{table*}[t]
+\centering
+\caption{Dataset Roles and Evidence Boundaries}
+\label{tab:data}
+\footnotesize
+\resizebox{0.98\textwidth}{!}{%
+\begin{tabular}{lrrrrlll}
+\toprule
+Dataset & Rows & Positives & Time & Primary role & Valid evidence & Prohibited interpretation \\
+\midrule
+FraudOracle & 15,420 & 923 & 1994--1996 & Historical fraud benchmark & Temporal ranking and feature-timing sensitivity & Modern-carrier performance or realized savings \\
+Minitab fraud data & 12,002 & 3,000 & 2023--2024 & External fraud-target replication & Ranking and calibration on a different schema & Real-carrier validation \\
+Vehicle Claims & 268,255 & synthetic & dated & Frozen synthetic benchmark & Negative generator-artifact audit & Positive real-world transfer \\
+COIL 2000 & 9,822 & 586 owners & static & Cross-task insurance ranking & Fixed-budget procedure transfer & External fraud validation \\
+\bottomrule
+\end{tabular}%
+}
+\vspace{2pt}
+\parbox{0.98\textwidth}{\scriptsize FraudOracle and COIL source hashes, together with external-source commit or CSV hashes, are stored in machine-readable manifests.}
+\end{table*}
+
+\textbf{FraudOracle.} The primary benchmark is a secondary public release of 15,420 historical motor claims with 923 positive labels and calendar years 1994--1996 \cite{fraudoracle2024}. \texttt{PolicyNumber} is excluded as an identifier and \texttt{Year} is used only for splitting. The strict set contains 27 features and excludes \texttt{RepNumber}, \texttt{NumberOfSuppliments}, and \texttt{Fault}. Public descriptions identify \texttt{Fault} as the responsible party but do not establish when responsibility is assessed or finalized relative to referral.
+
+\textbf{Minitab demonstration data.} The external fraud-target dataset has 12,002 records and 29 fields spanning 2023--2024 \cite{minitabfraud}. Customer, policy, vehicle, and incident descriptors plausibly available at first notice form the strict set. Claim amounts, liability assessment, processing duration, and form-defect counts are excluded from the primary analysis because their timing is not documented. The provider describes the file as a demonstration dataset; the original carrier and generation process are unknown.
+
+\textbf{Vehicle Claims.} This synthetic automotive-repair benchmark was introduced for anomaly-detection research and contains many categorical attributes \cite{chawda2022vehicle}. The source repository commit, file path, split rule, models, budgets, and feature boundary were frozen before evaluation. After the frozen result was obtained, a separate audit identified generator-specific sentinels such as a 999-litre engine, negative mileage, zero doors, and ten or more seats.
+
+\textbf{COIL 2000.} This UCI benchmark predicts caravan-policy ownership from 85 customer variables \cite{uci2000}. It is included only to test imbalanced fixed-budget ranking on another insurance task.
+
+\subsection{Temporal Splits and Models}
+For FraudOracle, candidate models are trained on 1994 and compared on 1995 using average precision. The selected model is refit on 1994--1995 and evaluated on 1996. The five baselines are logistic regression, random forest, Extra Trees, XGBoost, and LightGBM. Numerical variables are median-imputed and scaled where appropriate; categorical variables are imputed and one-hot encoded through a common preprocessing contract. Class weighting is fixed within each model family, and no synthetic resampling is used in the primary analysis because balancing procedures can alter model behavior beyond point performance \cite{stando2024balancing}.
+
+The Minitab protocol uses January--June 2023 for training, July--December 2023 for selection, and calendar year 2024 for testing. The Vehicle Claims split is chronological by unique breakdown date: 70\% of dates for training, 15\% for selection, and 15\% for testing. COIL uses its official train/test separation.
+
+\subsection{Metrics, Calibration, and Inference}
+We report ROC-AUC, average precision, Brier score, log loss, equal-width and equal-mass ECE, calibration slope/intercept, and precision/capture/lift at 1\%, 5\%, 10\%, and 20\% review budgets. The primary queue cut is 10\%; smaller and larger cuts show budget sensitivity.
+
+Uncertainty for a model's holdout metrics is estimated with 1,000 stratified bootstrap samples. Differences between two score vectors use paired stratified bootstrap resampling on the same claims; the primary timing comparison uses 2,000 samples. A 5,000-permutation null test assesses whether the strict FraudOracle ranking exceeds chance. Calibration is prospective: the base model is trained on 1994, the calibrator is fitted on 1995, and both are evaluated on 1996. Platt and isotonic calibration are compared.
+
+\subsection{Robustness and Reproducibility}
+Training is repeated over five seeds. Missing-data tests introduce 5--30\% missingness under MCAR, blockwise, and targeted mechanisms. Additional tests perturb numeric and categorical inputs, shift numeric features by up to one training standard deviation, and resample the holdout to target prevalences from 3\% to 15\%. Rolling half-year evaluation trains on all prior data and tests on 1995H1, 1995H2, 1996H1, and 1996H2. Subgroup diagnostics cover sex, accident area, agent type, and base policy; intervals are reported and small cells are flagged rather than interpreted as fairness findings.
+
+Every pipeline validates source hashes, writes row-level predictions and tables, records the full Python environment and platform, and runs in GitHub Actions. The same code produces all reported tables and figures. Figure~\ref{fig:protocol} summarizes the sequence.
