@@ -1,240 +1,122 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="ClaimForge turns insurance fraud scores into investigation queues, staffing economics, portfolio stress tests, and governed decisions.">
-  <title>ClaimForge — Claims Decision Intelligence</title>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="ClaimForge public product demo: audited insurance fraud decision intelligence and investigation operations." />
+  <title>ClaimForge — Public Product Demo</title>
   <style>
-    :root {
-      --ink:#0f172a; --muted:#64748b; --paper:#ffffff; --soft:#f4f7fb; --line:#dbe4f0;
-      --blue:#2563eb; --blue2:#1d4ed8; --teal:#0f766e; --navy:#081426; --amber:#f59e0b;
-    }
-    * { box-sizing:border-box; }
-    html { scroll-behavior:smooth; }
-    body { margin:0; font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; color:var(--ink); background:var(--paper); }
-    a { color:inherit; text-decoration:none; }
-    .container { width:min(1160px, calc(100% - 36px)); margin:auto; }
-    nav { position:sticky; top:0; z-index:20; background:rgba(255,255,255,.9); backdrop-filter:blur(14px); border-bottom:1px solid rgba(219,228,240,.8); }
-    .nav-inner { height:68px; display:flex; align-items:center; justify-content:space-between; }
-    .brand { display:flex; align-items:center; gap:10px; font-weight:900; letter-spacing:-.03em; }
-    .mark { width:34px; height:34px; border-radius:11px; display:grid; place-items:center; color:white; background:linear-gradient(135deg,var(--blue),var(--teal)); box-shadow:0 8px 18px rgba(37,99,235,.25); }
-    .nav-links { display:flex; gap:25px; color:#475569; font-size:14px; font-weight:650; }
-    .button { display:inline-flex; align-items:center; justify-content:center; gap:8px; border-radius:12px; padding:12px 17px; font-weight:800; font-size:14px; border:1px solid var(--line); transition:.2s ease; }
-    .button:hover { transform:translateY(-1px); box-shadow:0 10px 25px rgba(15,23,42,.1); }
-    .button.primary { background:var(--blue); border-color:var(--blue); color:white; }
-    .button.dark { background:var(--navy); border-color:var(--navy); color:white; }
-    .hero { padding:92px 0 72px; background:
-      radial-gradient(circle at 15% 10%, rgba(37,99,235,.13), transparent 30%),
-      radial-gradient(circle at 88% 18%, rgba(15,118,110,.12), transparent 30%),
-      linear-gradient(180deg,#ffffff,#f8fbff); }
-    .hero-grid { display:grid; grid-template-columns:1.12fr .88fr; gap:60px; align-items:center; }
-    .eyebrow { display:inline-flex; align-items:center; gap:8px; padding:7px 11px; border:1px solid #c7d8f7; border-radius:99px; background:#eff6ff; color:var(--blue2); font-size:12px; font-weight:850; text-transform:uppercase; letter-spacing:.08em; }
-    h1 { font-size:clamp(46px,6vw,76px); line-height:.98; letter-spacing:-.065em; margin:22px 0; max-width:760px; }
-    .gradient { background:linear-gradient(90deg,var(--blue),var(--teal)); -webkit-background-clip:text; color:transparent; }
-    .lead { color:#475569; font-size:19px; line-height:1.7; max-width:700px; }
-    .actions { display:flex; gap:12px; flex-wrap:wrap; margin-top:30px; }
-    .hero-card { background:var(--navy); color:white; border-radius:26px; padding:26px; box-shadow:0 28px 70px rgba(8,20,38,.24); overflow:hidden; position:relative; }
-    .hero-card:before { content:""; position:absolute; width:240px; height:240px; border-radius:50%; background:rgba(37,99,235,.24); right:-100px; top:-120px; }
-    .terminal-head { display:flex; justify-content:space-between; align-items:center; color:#94a3b8; font-size:12px; }
-    .dots { display:flex; gap:6px; }
-    .dot { width:9px; height:9px; border-radius:50%; background:#334155; }
-    .terminal-kpis { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:25px 0; }
-    .terminal-kpi { background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.09); border-radius:14px; padding:15px; }
-    .terminal-kpi small { color:#94a3b8; display:block; margin-bottom:7px; }
-    .terminal-kpi strong { font-size:23px; }
-    .queue { display:grid; gap:8px; }
-    .queue-row { display:grid; grid-template-columns:34px 1fr 70px; align-items:center; gap:10px; padding:11px; background:rgba(255,255,255,.045); border-radius:10px; font-size:12px; }
-    .rank { width:27px; height:27px; display:grid; place-items:center; background:#1e3a5f; border-radius:8px; color:#bfdbfe; font-weight:900; }
-    .score { color:#5eead4; font-weight:900; text-align:right; }
-    section { padding:82px 0; }
-    .section-head { max-width:760px; margin-bottom:36px; }
-    .section-head h2 { font-size:42px; letter-spacing:-.045em; margin:10px 0; }
-    .section-head p { color:var(--muted); line-height:1.7; font-size:17px; }
-    .stats { display:grid; grid-template-columns:repeat(4,1fr); gap:15px; margin-top:-32px; position:relative; z-index:5; }
-    .stat { background:white; border:1px solid var(--line); border-radius:17px; padding:21px; box-shadow:0 14px 35px rgba(15,23,42,.07); }
-    .stat strong { display:block; font-size:29px; letter-spacing:-.04em; }
-    .stat span { color:var(--muted); font-size:13px; }
-    .grid-3 { display:grid; grid-template-columns:repeat(3,1fr); gap:18px; }
-    .feature { border:1px solid var(--line); border-radius:18px; padding:22px; background:white; }
-    .icon { width:42px; height:42px; border-radius:12px; display:grid; place-items:center; background:#eff6ff; color:var(--blue); font-size:19px; }
-    .feature h3 { margin:16px 0 8px; }
-    .feature p { color:var(--muted); line-height:1.65; margin:0; }
-    .soft { background:var(--soft); }
-    .simulator { display:grid; grid-template-columns:.85fr 1.15fr; gap:28px; align-items:stretch; }
-    .controls,.result-card { background:white; border:1px solid var(--line); border-radius:20px; padding:26px; }
-    .control { margin:23px 0; }
-    .control-head { display:flex; justify-content:space-between; font-size:13px; font-weight:800; }
-    input[type=range] { width:100%; margin-top:10px; accent-color:var(--blue); }
-    .result-card { color:white; background:linear-gradient(140deg,#081426,#102a43); border:0; display:flex; flex-direction:column; justify-content:space-between; }
-    .result-label { color:#94a3b8; font-size:13px; text-transform:uppercase; letter-spacing:.08em; font-weight:800; }
-    .result-value { font-size:58px; font-weight:900; letter-spacing:-.06em; margin:10px 0; }
-    .result-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:20px; }
-    .mini { background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.08); padding:13px; border-radius:12px; }
-    .mini small { display:block; color:#94a3b8; margin-bottom:6px; }
-    .mini strong { font-size:18px; }
-    .disclaimer { color:#94a3b8; font-size:11px; line-height:1.5; margin-top:20px; }
-    .architecture { display:grid; grid-template-columns:repeat(7,1fr); gap:9px; align-items:center; }
-    .node { min-height:86px; display:grid; place-items:center; text-align:center; background:white; border:1px solid var(--line); border-radius:14px; padding:10px; font-size:12px; font-weight:800; }
-    .arrow { color:#94a3b8; text-align:center; font-size:20px; }
-    .cta { background:linear-gradient(130deg,var(--blue),#1745a6 60%,var(--teal)); color:white; border-radius:28px; padding:48px; display:flex; justify-content:space-between; align-items:center; gap:30px; }
-    .cta h2 { margin:0 0 10px; font-size:38px; letter-spacing:-.045em; }
-    .cta p { color:#dbeafe; max-width:650px; line-height:1.6; }
-    footer { border-top:1px solid var(--line); padding:30px 0; color:var(--muted); font-size:13px; }
-    .footer-inner { display:flex; justify-content:space-between; gap:20px; }
-    @media(max-width:900px) {
-      .hero-grid,.simulator { grid-template-columns:1fr; }
-      .grid-3 { grid-template-columns:1fr 1fr; }
-      .stats { grid-template-columns:1fr 1fr; }
-      .architecture { grid-template-columns:1fr; }
-      .arrow { transform:rotate(90deg); }
-      .nav-links { display:none; }
-      .cta { display:block; }
-      .cta .actions { margin-top:22px; }
-    }
-    @media(max-width:600px) {
-      .grid-3,.stats,.result-grid { grid-template-columns:1fr; }
-      .hero { padding-top:60px; }
-      h1 { font-size:48px; }
-      .result-value { font-size:44px; }
-    }
+    :root{--bg:#08111f;--panel:#101d31;--panel2:#13243c;--line:#273a55;--text:#eef5ff;--muted:#9fb1c8;--cyan:#59d9ff;--green:#59e3a7;--amber:#ffca69;--red:#ff7b8f;--shadow:0 20px 60px rgba(0,0,0,.32)}
+    *{box-sizing:border-box} body{margin:0;background:radial-gradient(circle at 15% 0%,#112c4a 0,transparent 38%),linear-gradient(180deg,#07101d,#0b1524 55%,#08111f);color:var(--text);font:15px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh}
+    a{color:var(--cyan)} button,input,select{font:inherit}.shell{max-width:1240px;margin:auto;padding:26px 22px 70px}.topbar{display:flex;justify-content:space-between;gap:20px;align-items:center;margin-bottom:26px}.brand{display:flex;align-items:center;gap:12px;font-weight:800;letter-spacing:.2px}.shield{display:grid;place-items:center;width:42px;height:42px;border-radius:14px;background:linear-gradient(135deg,var(--cyan),#6a8cff);color:#06111e;box-shadow:0 10px 30px rgba(89,217,255,.2)}.toplinks{display:flex;gap:10px;flex-wrap:wrap}.pill,.button{border:1px solid var(--line);background:rgba(16,29,49,.76);color:var(--text);padding:9px 13px;border-radius:999px;text-decoration:none}.button.primary{background:linear-gradient(135deg,var(--cyan),#88a8ff);color:#06111e;border:0;font-weight:800}.hero{display:grid;grid-template-columns:1.35fr .8fr;gap:22px;align-items:stretch}.hero-card,.panel{background:linear-gradient(180deg,rgba(18,34,57,.95),rgba(13,26,44,.95));border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow)}.hero-copy{padding:36px}.eyebrow{color:var(--cyan);font-weight:800;text-transform:uppercase;letter-spacing:.15em;font-size:12px}.hero h1{font-size:clamp(38px,6vw,72px);line-height:.98;margin:14px 0 18px;letter-spacing:-.05em}.hero p{font-size:18px;color:#c5d4e7;max-width:760px}.truth{margin-top:24px;padding:14px 16px;border-left:3px solid var(--amber);background:rgba(255,202,105,.08);border-radius:0 12px 12px 0;color:#f5dfb0}.hero-side{padding:24px;display:flex;flex-direction:column;justify-content:space-between}.status{display:flex;align-items:center;gap:10px;color:var(--green);font-weight:800}.dot{width:10px;height:10px;border-radius:50%;background:var(--green);box-shadow:0 0 18px var(--green)}.audit-list{display:grid;gap:9px;margin:22px 0}.audit-item{display:flex;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}.pass{color:var(--green);font-weight:800}.metric-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin:22px 0}.metric{padding:18px;background:rgba(16,29,49,.84);border:1px solid var(--line);border-radius:17px}.metric .label{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.08em}.metric .value{font-size:28px;font-weight:850;margin-top:4px}.tabs{display:flex;gap:9px;flex-wrap:wrap;margin:28px 0 16px}.tab{cursor:pointer;border:1px solid var(--line);background:#0e1b2e;color:var(--muted);padding:10px 15px;border-radius:12px}.tab.active{color:#06111e;background:var(--cyan);border-color:var(--cyan);font-weight:800}.view{display:none}.view.active{display:block}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}.panel{padding:22px}.panel h2,.panel h3{margin-top:0}.muted{color:var(--muted)}.chart{height:270px;display:flex;align-items:end;gap:9px;padding:25px 12px 8px;border-bottom:1px solid var(--line);position:relative}.bar{flex:1;min-width:10px;background:linear-gradient(180deg,var(--cyan),#506cff);border-radius:7px 7px 2px 2px;opacity:.9;position:relative}.bar:hover{filter:brightness(1.2)}.threshold{position:absolute;left:0;right:0;bottom:42%;border-top:1px dashed var(--amber)}.threshold span{position:absolute;right:4px;top:-23px;color:var(--amber);font-size:12px}.controls{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:14px 0 20px}.control label{display:block;color:var(--muted);font-size:12px;margin-bottom:7px}.control input,.control select{width:100%;accent-color:var(--cyan);background:#0b1728;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px}.result-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:14px 0}.result{padding:14px;border-radius:14px;background:#0b1728;border:1px solid var(--line)}.result b{display:block;font-size:22px}.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:14px}table{width:100%;border-collapse:collapse;min-width:780px}th,td{text-align:left;padding:12px;border-bottom:1px solid var(--line)}th{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);background:#0b1728}.risk{font-weight:800}.risk.critical{color:var(--red)}.risk.high{color:var(--amber)}.risk.medium{color:var(--cyan)}.score-layout{display:grid;grid-template-columns:1fr .8fr;gap:18px}.form-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}.score-card{display:grid;place-items:center;text-align:center;min-height:340px}.gauge{--p:64;width:190px;height:190px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--red) calc(var(--p)*1%),#20324a 0);position:relative}.gauge:after{content:"";position:absolute;inset:18px;border-radius:50%;background:#0e1b2e}.gauge-value{position:relative;z-index:1;font-size:42px;font-weight:900}.reason-list{text-align:left;width:100%;margin-top:20px}.reason{padding:10px 12px;background:#0b1728;border:1px solid var(--line);border-radius:10px;margin-top:8px}.flow{display:grid;grid-template-columns:repeat(7,1fr);gap:9px}.node{padding:15px 10px;text-align:center;border:1px solid var(--line);border-radius:13px;background:#0b1728;position:relative}.node:not(:last-child):after{content:"→";position:absolute;right:-13px;color:var(--cyan)}.footer{margin-top:28px;color:var(--muted);font-size:13px;display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}.small{font-size:12px}.badge{display:inline-block;padding:4px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted);font-size:12px}.callout{padding:15px;border:1px solid rgba(89,227,167,.35);background:rgba(89,227,167,.07);border-radius:14px}.audit-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.audit-card{padding:17px;border:1px solid var(--line);border-radius:14px;background:#0b1728}.audit-card strong{display:block;margin-bottom:7px}.check{color:var(--green)}
+    @media(max-width:900px){.hero,.grid2,.score-layout{grid-template-columns:1fr}.metric-grid{grid-template-columns:repeat(2,1fr)}.controls,.result-strip,.audit-grid{grid-template-columns:1fr 1fr}.flow{grid-template-columns:1fr}.node:not(:last-child):after{content:"↓";right:auto;bottom:-18px;left:50%}}
+    @media(max-width:560px){.topbar{align-items:flex-start}.toplinks{justify-content:flex-end}.hero-copy{padding:25px}.metric-grid,.controls,.result-strip,.audit-grid,.form-grid{grid-template-columns:1fr}.shell{padding:18px 14px 50px}}
   </style>
 </head>
 <body>
-  <nav>
-    <div class="container nav-inner">
-      <a class="brand" href="#top"><span class="mark">C</span> ClaimForge</a>
-      <div class="nav-links">
-        <a href="#product">Product</a><a href="#economics">Economics</a><a href="#architecture">Architecture</a><a href="#pilot">Pilot</a>
-      </div>
-      <a class="button dark" href="https://github.com/shengtenghou4-star/7">View repository ↗</a>
-    </div>
-  </nav>
-
-  <header class="hero" id="top">
-    <div class="container hero-grid">
-      <div>
-        <div class="eyebrow">Insurance · Machine learning · Decision intelligence</div>
-        <h1>Turn fraud scores into <span class="gradient">investigation ROI.</span></h1>
-        <p class="lead">ClaimForge prioritizes motor claims under real staffing constraints, estimates recoverable value, exposes portfolio downside, and packages every decision with governance evidence.</p>
-        <div class="actions">
-          <a class="button primary" href="https://github.com/shengtenghou4-star/7#quickstart">Run the product</a>
-          <a class="button" href="https://github.com/shengtenghou4-star/7/blob/main/docs/CASE_STUDY.md">Read the case study</a>
-          <a class="button" href="https://github.com/shengtenghou4-star/7/blob/main/docs/DEMO_SCRIPT.md">Demo script</a>
-        </div>
-      </div>
-      <div class="hero-card">
-        <div class="terminal-head"><span>INVESTIGATION QUEUE · LIVE MODEL</span><span class="dots"><i class="dot"></i><i class="dot"></i><i class="dot"></i></span></div>
-        <div class="terminal-kpis">
-          <div class="terminal-kpi"><small>Expected net value</small><strong>$2.81M</strong></div>
-          <div class="terminal-kpi"><small>Recovery captured</small><strong>68.4%</strong></div>
-          <div class="terminal-kpi"><small>Queue capacity</small><strong>500</strong></div>
-          <div class="terminal-kpi"><small>Validation ROC-AUC</small><strong>0.73</strong></div>
-        </div>
-        <div class="queue">
-          <div class="queue-row"><span class="rank">1</span><span>CLM-042-0008462<br><small>estimate gap · remote body shop</small></span><span class="score">91.2%</span></div>
-          <div class="queue-row"><span class="rank">2</span><span>CLM-042-0002914<br><small>new policy · no police report</small></span><span class="score">88.7%</span></div>
-          <div class="queue-row"><span class="rank">3</span><span>CLM-042-0011031<br><small>late report · repeat claimant</small></span><span class="score">86.4%</span></div>
-          <div class="queue-row"><span class="rank">4</span><span>CLM-042-0007358<br><small>weak corroboration · high limit usage</small></span><span class="score">84.9%</span></div>
-        </div>
-      </div>
-    </div>
+<div class="shell">
+  <header class="topbar">
+    <div class="brand"><div class="shield">CF</div><div>ClaimForge <span class="badge">public proof</span></div></div>
+    <nav class="toplinks"><a class="pill" href="https://github.com/shengtenghou4-star/7">GitHub</a><a class="button primary" href="https://github.com/shengtenghou4-star/7#five-minute-proof">Run full system</a></nav>
   </header>
 
-  <div class="container stats">
-    <div class="stat"><strong>12,000</strong><span>claims in seeded demo</span></div>
-    <div class="stat"><strong>12</strong><span>pilot delivery artifacts</span></div>
-    <div class="stat"><strong>3</strong><span>product interfaces: UI, API, CLI</span></div>
-    <div class="stat"><strong>0</strong><span>paid APIs required</span></div>
+  <section class="hero">
+    <div class="hero-card hero-copy">
+      <div class="eyebrow">Insurance decision intelligence</div>
+      <h1>Find the claims worth investigating.</h1>
+      <p>ClaimForge turns fraud scores into a capacity-constrained investigation queue, preserves evidence, records decisions, and measures whether the workflow creates economic value.</p>
+      <div class="truth"><strong>Honest boundary:</strong> this public page uses seeded synthetic evidence and a browser-side scenario simulator. The full Python repository trains the audited model and runs case operations. No production carrier performance is claimed.</div>
+    </div>
+    <aside class="hero-card hero-side">
+      <div>
+        <div class="status"><span class="dot"></span>Independent audit passed</div>
+        <div class="audit-list">
+          <div class="audit-item"><span>Runtime controls</span><span class="pass">6 / 6</span></div>
+          <div class="audit-item"><span>Blocking findings</span><span class="pass">0</span></div>
+          <div class="audit-item"><span>Known dependency CVEs</span><span class="pass">0</span></div>
+          <div class="audit-item"><span>Test coverage</span><span class="pass">83.61%</span></div>
+        </div>
+      </div>
+      <div class="small muted">Release evidence: Python 3.11/3.12, Ruff, pytest, Docker, Bandit, pip-audit, adversarial runtime checks.</div>
+    </aside>
+  </section>
+
+  <section class="metric-grid" aria-label="Representative seeded results">
+    <div class="metric"><div class="label">Claims analyzed</div><div class="value">12,000</div></div>
+    <div class="metric"><div class="label">Out-of-time AUC</div><div class="value">0.762</div></div>
+    <div class="metric"><div class="label">Value @ 200 reviews</div><div class="value">$503K</div></div>
+    <div class="metric"><div class="label">Fraud amount captured</div><div class="value">67.9%</div></div>
+    <div class="metric"><div class="label">Indicated reserve</div><div class="value">$2.10M</div></div>
+  </section>
+
+  <div class="tabs" role="tablist">
+    <button class="tab active" data-view="command">Command Center</button>
+    <button class="tab" data-view="queue">Investigation Queue</button>
+    <button class="tab" data-view="score">Score Scenario</button>
+    <button class="tab" data-view="audit">Audit & Governance</button>
   </div>
 
-  <section id="product">
-    <div class="container">
-      <div class="section-head"><div class="eyebrow">Product system</div><h2>A complete claims decision workflow.</h2><p>The model is deliberately surrounded by the layers a real operating decision requires: data quality, economics, capacity, risk, governance, serving, and executive delivery.</p></div>
-      <div class="grid-3">
-        <div class="feature"><div class="icon">◎</div><h3>Cost-sensitive scoring</h3><p>Gradient boosting, mixed-type preprocessing, business-cost threshold selection, lift, calibration, and feature importance.</p></div>
-        <div class="feature"><div class="icon">↗</div><h3>Investigation economics</h3><p>Rank claims by expected recovery less review cost and select the highest-value queue under a hard capacity constraint.</p></div>
-        <div class="feature"><div class="icon">≋</div><h3>Portfolio intelligence</h3><p>Segment loss ratios, expected fraud leakage, severity and frequency shocks, combined downside, and reserve analytics.</p></div>
-        <div class="feature"><div class="icon">⌁</div><h3>Human-readable evidence</h3><p>Operational reason codes surface late reporting, repair gaps, weak corroboration, repeat claims, and other review signals.</p></div>
-        <div class="feature"><div class="icon">✓</div><h3>Governed delivery</h3><p>Schema fingerprint, data-quality gate, model approval checks, intended use, prohibited use, and versioned artifacts.</p></div>
-        <div class="feature"><div class="icon">⬡</div><h3>Production-shaped surfaces</h3><p>FastAPI, Streamlit, CLI, Docker Compose, cloud blueprint, CI, tests, coverage, smoke gates, and executive reporting.</p></div>
+  <main>
+    <section id="command" class="view active">
+      <div class="grid2">
+        <article class="panel"><h2>Seeded fraud-score distribution</h2><p class="muted">The review threshold separates routine handling from qualified human review.</p><div class="chart" id="histogram"><div class="threshold"><span>review threshold</span></div></div><div class="small muted">Visualized from a fixed demonstration distribution. Full model artifacts are generated by the Python pipeline.</div></article>
+        <article class="panel"><h2>Why this is more than a classifier</h2><div class="flow"><div class="node">Intake</div><div class="node">Score</div><div class="node">Value</div><div class="node">Queue</div><div class="node">Investigate</div><div class="node">Audit</div><div class="node">Learn</div></div><div class="callout" style="margin-top:24px"><strong>Operating question:</strong> with a fixed investigation team, which claims should be reviewed first, and what value should that choice create?</div></article>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <section class="soft" id="economics">
-    <div class="container">
-      <div class="section-head"><div class="eyebrow">Interactive economics</div><h2>What should the investigation team review?</h2><p>Change staffing, recovery, and review-cost assumptions. The curve below is an illustrative interpolation from a seeded synthetic portfolio and is not a production forecast.</p></div>
-      <div class="simulator">
+    <section id="queue" class="view">
+      <article class="panel">
+        <h2>Capacity-constrained investigation economics</h2>
         <div class="controls">
-          <div class="control"><div class="control-head"><span>Investigation capacity</span><span id="capacityLabel">500 claims</span></div><input id="capacity" type="range" min="25" max="1500" step="25" value="500"></div>
-          <div class="control"><div class="control-head"><span>Expected recovery rate</span><span id="recoveryLabel">55%</span></div><input id="recovery" type="range" min="20" max="90" step="5" value="55"></div>
-          <div class="control"><div class="control-head"><span>Review cost per claim</span><span id="costLabel">$85</span></div><input id="cost" type="range" min="25" max="250" step="5" value="85"></div>
-          <p style="color:var(--muted);font-size:13px;line-height:1.6">ClaimForge calculates the full frontier from scored claim-level data. This static simulator mirrors the business logic for a browser-only demonstration.</p>
+          <div class="control"><label for="capacity">Daily review capacity: <b id="capacityLabel">200</b></label><input id="capacity" type="range" min="50" max="500" value="200" step="25"></div>
+          <div class="control"><label for="cost">Review cost per claim</label><input id="cost" type="number" min="0" value="85"></div>
+          <div class="control"><label for="recovery">Expected recovery rate</label><input id="recovery" type="range" min="20" max="85" value="55"><div class="small muted" id="recoveryLabel">55%</div></div>
         </div>
-        <div class="result-card">
-          <div><div class="result-label">Illustrative expected net value</div><div class="result-value" id="netValue">$2.81M</div><div style="color:#cbd5e1">after investigation cost</div></div>
-          <div><div class="result-grid"><div class="mini"><small>Expected recovery</small><strong id="grossRecovery">$2.85M</strong></div><div class="mini"><small>Review spend</small><strong id="reviewSpend">$42.5K</strong></div><div class="mini"><small>Value / review</small><strong id="valuePerReview">$5.6K</strong></div></div><div class="disclaimer">Illustrative seeded synthetic economics. Actual value depends on carrier data, mature outcomes, investigation cost, recovery process, and capacity.</div></div>
-        </div>
+        <div class="result-strip"><div class="result"><span class="muted">Selected</span><b id="selected">200</b></div><div class="result"><span class="muted">Expected recovery</span><b id="expectedRecovery">$520K</b></div><div class="result"><span class="muted">Expected net value</span><b id="expectedNet">$503K</b></div><div class="result"><span class="muted">Capture estimate</span><b id="capture">67.9%</b></div></div>
+        <div class="table-wrap"><table><thead><tr><th>Rank</th><th>Claim</th><th>Risk</th><th>Amount</th><th>Expected net value</th><th>Reason codes</th></tr></thead><tbody id="queueBody"></tbody></table></div>
+        <p class="small muted">The calculator is an illustrative seeded what-if surface anchored to the repository's 200-review result; it is not a substitute for rerunning the Python backtest.</p>
+      </article>
+    </section>
+
+    <section id="score" class="view">
+      <div class="score-layout">
+        <article class="panel"><h2>Interactive claim scenario</h2><p class="muted">Change operational facts and see why a claim might be prioritized. This transparent browser simulator is intentionally not presented as the trained model.</p><div class="form-grid">
+          <div class="control"><label>Claim amount</label><input id="claimAmount" type="number" value="12500" min="100"></div>
+          <div class="control"><label>Coverage limit</label><select id="coverage"><option>25000</option><option>50000</option><option selected>100000</option><option>250000</option></select></div>
+          <div class="control"><label>Days to report</label><input id="days" type="range" min="0" max="90" value="8"><div class="small muted" id="daysLabel">8 days</div></div>
+          <div class="control"><label>Prior claims</label><input id="prior" type="range" min="0" max="8" value="1"><div class="small muted" id="priorLabel">1</div></div>
+          <div class="control"><label>Body-shop distance (km)</label><input id="distance" type="range" min="0" max="180" value="18"><div class="small muted" id="distanceLabel">18 km</div></div>
+          <div class="control"><label>Police report</label><select id="police"><option value="yes" selected>Filed</option><option value="no">Missing</option></select></div>
+        </div></article>
+        <article class="panel score-card"><div class="gauge" id="gauge"><div class="gauge-value" id="scoreValue">34%</div></div><h3 id="decision">ROUTINE HANDLING</h3><div class="reason-list" id="reasons"></div></article>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <section id="architecture">
-    <div class="container">
-      <div class="section-head"><div class="eyebrow">Architecture</div><h2>From intake to governed action.</h2><p>Every layer can be inspected, tested, and replaced independently.</p></div>
-      <div class="architecture">
-        <div class="node">Claims intake<br>and synthetic generator</div><div class="arrow">→</div>
-        <div class="node">Quality gate<br>and features</div><div class="arrow">→</div>
-        <div class="node">Cost-sensitive<br>model bundle</div><div class="arrow">→</div>
-        <div class="node">Queue, risk,<br>API and report</div>
-      </div>
-    </div>
-  </section>
+    <section id="audit" class="view">
+      <article class="panel"><h2>Independent audit controls</h2><p class="muted">Critical and high findings block release. The audit lane is separate from ordinary product tests.</p><div class="audit-grid">
+        <div class="audit-card"><strong>AUTH-001 <span class="check">✓</span></strong>Protected APIs fail closed when authentication is not configured.</div>
+        <div class="audit-card"><strong>AUTH-002 <span class="check">✓</span></strong>Mutation identity comes from a trusted header, not spoofable JSON fields.</div>
+        <div class="audit-card"><strong>EVID-001 <span class="check">✓</span></strong>Evidence conflicts and direct database tampering are blocked.</div>
+        <div class="audit-card"><strong>LABEL-001 <span class="check">✓</span></strong>Ambiguous dispositions cannot silently become training labels.</div>
+        <div class="audit-card"><strong>SQL-001 <span class="check">✓</span></strong>Live injection payloads are exercised against case filters.</div>
+        <div class="audit-card"><strong>CI-001 <span class="check">✓</span></strong>Security evidence is produced by an independent workflow.</div>
+      </div><div class="truth"><strong>Not claimed:</strong> enterprise IAM, signed provenance, carrier-grade multi-node persistence, or production fraud lift. Those require a real deployment and approved carrier data.</div></article>
+    </section>
+  </main>
 
-  <section id="pilot">
-    <div class="container">
-      <div class="cta">
-        <div><h2>Built for a proof of value.</h2><p>Start with de-identified historical claims, a rules baseline, mature outcomes, real investigation costs, and a fixed capacity. End with a measured decision to stop, extend, or productionize.</p></div>
-        <div class="actions"><a class="button" style="background:white;color:var(--blue);border-color:white" href="https://github.com/shengtenghou4-star/7/blob/main/docs/COMMERCIAL_PLAYBOOK.md">Commercial playbook</a><a class="button" style="color:white;border-color:rgba(255,255,255,.35)" href="https://github.com/shengtenghou4-star/7/blob/main/docs/INTERVIEW_GUIDE.md">Interview guide</a></div>
-      </div>
-    </div>
-  </section>
-
-  <footer><div class="container footer-inner"><span>ClaimForge · Human-in-the-loop claims decision intelligence</span><span>Synthetic demonstration data · MIT License</span></div></footer>
-
-  <script>
-    const points = [
-      {c:25,n:210000},{c:50,n:390000},{c:100,n:720000},{c:250,n:1580000},
-      {c:500,n:2810000},{c:750,n:3450000},{c:1000,n:3820000},{c:1500,n:4140000}
-    ];
-    const capacity = document.getElementById('capacity');
-    const recovery = document.getElementById('recovery');
-    const cost = document.getElementById('cost');
-    const money = value => value >= 1e6 ? `$${(value/1e6).toFixed(2)}M` : `$${(value/1e3).toFixed(1)}K`;
-    function interpolate(c) {
-      for (let i=0;i<points.length-1;i++) {
-        const a=points[i], b=points[i+1];
-        if (c>=a.c && c<=b.c) return a.n+(b.n-a.n)*(c-a.c)/(b.c-a.c);
-      }
-      return points[points.length-1].n;
-    }
-    function update() {
-      const c=Number(capacity.value), r=Number(recovery.value)/100, k=Number(cost.value);
-      const baselineNet=interpolate(c);
-      const baselineGross=baselineNet+85*c;
-      const gross=baselineGross*(r/.55);
-      const spend=k*c;
-      const net=Math.max(gross-spend,0);
-      document.getElementById('capacityLabel').textContent=`${c.toLocaleString()} claims`;
-      document.getElementById('recoveryLabel').textContent=`${Math.round(r*100)}%`;
-      document.getElementById('costLabel').textContent=`$${k}`;
-      document.getElementById('netValue').textContent=money(net);
-      document.getElementById('grossRecovery').textContent=money(gross);
-      document.getElementById('reviewSpend').textContent=money(spend);
-      document.getElementById('valuePerReview').textContent=money(net/c);
-    }
-    [capacity,recovery,cost].forEach(el=>el.addEventListener('input',update)); update();
-  </script>
+  <footer class="footer"><span>ClaimForge v0.5.0 · MIT · Built as an auditable hiring and pilot proof.</span><span>Representative seeded results, seed 42.</span></footer>
+</div>
+<script>
+const bars=[4,7,11,18,28,44,62,78,91,100,94,83,68,55,42,31,22,15,10,7,5,4,3,2,2,1,1,1];
+const hist=document.getElementById('histogram'); bars.forEach((v,i)=>{const b=document.createElement('div');b.className='bar';b.style.height=`${v}%`;b.title=`Risk band ${i+1}: relative frequency ${v}`;hist.appendChild(b)});
+const tabs=[...document.querySelectorAll('.tab')];tabs.forEach(t=>t.addEventListener('click',()=>{tabs.forEach(x=>x.classList.remove('active'));document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));t.classList.add('active');document.getElementById(t.dataset.view).classList.add('active')}));
+const claims=[
+['CF-10482',.91,48200,19240,'late report · no police report'],['CF-11807',.87,36400,15120,'repeat claimant · repair gap'],['CF-10914',.82,71700,25780,'remote shop · high severity'],['CF-10163',.79,28900,10760,'new policy · weekend loss'],['CF-11742',.74,55300,18320,'no witness · delayed report'],['CF-10229',.69,19800,6230,'repeat claimant · remote shop'],['CF-11338',.64,44600,12940,'coverage ratio · repair gap'],['CF-10571',.61,32100,8720,'new policy · no police report'],['CF-11901',.58,26700,6810,'late report · weekend loss'],['CF-10776',.54,61200,17360,'high severity · remote shop'],['CF-11125',.49,22600,4820,'repair gap · repeat claimant'],['CF-10344',.45,18500,3410,'late report · low corroboration']];
+function money(n){return new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0,notation:n>999999?'compact':'standard'}).format(n)}
+function renderQueue(){const cap=+document.getElementById('capacity').value,cost=+document.getElementById('cost').value,rr=+document.getElementById('recovery').value/100;document.getElementById('capacityLabel').textContent=cap;document.getElementById('recoveryLabel').textContent=Math.round(rr*100)+'%';const scale=cap/200;const diminishing=Math.pow(scale,.72);const recovery=520131*diminishing*(rr/.55);const net=Math.max(0,recovery-cap*cost);const capture=Math.min(.91,.679*Math.pow(scale,.36));document.getElementById('selected').textContent=cap.toLocaleString();document.getElementById('expectedRecovery').textContent=money(recovery);document.getElementById('expectedNet').textContent=money(net);document.getElementById('capture').textContent=(capture*100).toFixed(1)+'%';document.getElementById('queueBody').innerHTML=claims.map((c,i)=>`<tr><td>${i+1}</td><td>${c[0]}</td><td class="risk ${c[1]>.75?'critical':c[1]>.55?'high':'medium'}">${(c[1]*100).toFixed(0)}%</td><td>${money(c[2])}</td><td>${money(Math.max(0,c[3]*(rr/.55)-cost))}</td><td>${c[4]}</td></tr>`).join('')}
+['capacity','cost','recovery'].forEach(id=>document.getElementById(id).addEventListener('input',renderQueue));renderQueue();
+function score(){const amount=+document.getElementById('claimAmount').value,coverage=+document.getElementById('coverage').value,days=+document.getElementById('days').value,prior=+document.getElementById('prior').value,distance=+document.getElementById('distance').value,police=document.getElementById('police').value==='yes';let s=10,reasons=[];const ratio=amount/coverage;if(ratio>.5){s+=22;reasons.push('High claim-to-coverage ratio')}else if(ratio>.25){s+=10;reasons.push('Elevated claim severity')}if(days>=14){s+=18;reasons.push('Reported 14+ days after loss')}else if(days>=7){s+=7;reasons.push('Moderate reporting delay')}if(prior>=3){s+=20;reasons.push('Multiple prior claims')}else if(prior>0){s+=prior*4;reasons.push('Prior claim history')}if(distance>=30){s+=15;reasons.push('Remote repair facility')}if(!police){s+=18;reasons.push('No police report')}s=Math.max(3,Math.min(96,s));document.getElementById('daysLabel').textContent=days+' days';document.getElementById('priorLabel').textContent=prior;document.getElementById('distanceLabel').textContent=distance+' km';document.getElementById('gauge').style.setProperty('--p',s);document.getElementById('scoreValue').textContent=s+'%';document.getElementById('decision').textContent=s>=60?'PRIORITIZE FOR REVIEW':s>=40?'TRIAGE':'ROUTINE HANDLING';document.getElementById('reasons').innerHTML=(reasons.length?reasons:['No major transparent risk triggers']).map(r=>`<div class="reason">${r}</div>`).join('')}
+['claimAmount','coverage','days','prior','distance','police'].forEach(id=>document.getElementById(id).addEventListener('input',score));score();
+</script>
 </body>
 </html>
