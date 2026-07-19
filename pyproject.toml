@@ -82,6 +82,7 @@ ignore = ["B008", "B904", "E501"]
 
 [tool.ruff.lint.isort]
 known-first-party = [
+  "audit_external_vehicle_artifacts",
   "claimforge",
   "render_demo_video",
   "run_external_benchmark",
