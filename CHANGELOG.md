@@ -2,6 +2,31 @@
 
 All notable changes to ClaimForge are documented here.
 
+## 0.3.0 — Investigation operations
+
+### Added
+
+- persistent SQLite investigation case store;
+- scored-claim intake and idempotent bulk import;
+- assignment, priority, due date, disposition, and status workflow;
+- validated state transitions with reopen support;
+- optimistic version locking to prevent silent concurrent overwrites;
+- timestamped investigator notes;
+- immutable before-and-after audit events;
+- workload, overdue, ownership, expected-value, and recovered-value metrics;
+- FastAPI case intake, listing, transition, note, audit, and metrics endpoints;
+- dedicated `claimforge-cases` command-line interface;
+- Streamlit investigator case-operations console;
+- shared persistent Docker volume for model artifacts and case state;
+- case operations architecture and API documentation;
+- case lifecycle, persistence, concurrency, idempotency, and API tests.
+
+### Changed
+
+- expanded health checks to cover both model and case-store readiness;
+- expanded the product architecture from decision ranking into human investigation execution;
+- packaged the project as beta version 0.3.0.
+
 ## 0.2.0 — Pilot-ready product package
 
 ### Added
