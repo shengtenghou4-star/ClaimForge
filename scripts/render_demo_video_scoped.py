@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import render_demo_video as base
 
-
 scenes = list(base.SCENES)
 scenes[3] = base.Scene(
     "04",
@@ -15,7 +14,11 @@ scenes[3] = base.Scene(
         "and captured sixty seven point nine percent of generated fraudulent amount. Capacity, "
         "cost, and recovery are explicit assumptions, not validated carrier savings."
     ),
-    ("Scenario value at 200 reviews: $503K", "Generated fraud amount captured: 67.9%", "Cost and recovery are assumptions"),
+    (
+        "Scenario value at 200 reviews: $503K",
+        "Generated fraud amount captured: 67.9%",
+        "Cost and recovery are assumptions",
+    ),
     "queue",
 )
 scenes[6] = base.Scene(
@@ -29,7 +32,11 @@ scenes[6] = base.Scene(
         "integrity. Critical or high failures block release. Six mandatory controls currently pass. "
         "This automation is not a third party audit or assurance opinion."
     ),
-    ("6 of 6 runtime controls", "0 blocking findings", "Self-authored automation, not external assurance"),
+    (
+        "6 of 6 runtime controls",
+        "0 blocking findings",
+        "Self-authored automation, not external assurance",
+    ),
     "audit",
 )
 scenes[7] = base.Scene(
@@ -43,7 +50,11 @@ scenes[7] = base.Scene(
         "investigated. Production use still requires privacy, legal, actuarial, claims, fairness, "
         "security, and model risk review."
     ),
-    ("Historical evidence is not modern transfer", "Synthetic economics are assumptions", "Production review remains mandatory"),
+    (
+        "Historical evidence is not modern transfer",
+        "Synthetic economics are assumptions",
+        "Production review remains mandatory",
+    ),
     "limits",
 )
 scenes[8] = base.Scene(
@@ -57,7 +68,11 @@ scenes[8] = base.Scene(
         "The core idea is simple: a useful model must fit human operations and remain accountable, "
         "while every public claim stays inside the evidence."
     ),
-    ("Live interactive demo", "Reproducible public benchmarks", "Built for insurance and applied ML roles"),
+    (
+        "Live interactive demo",
+        "Reproducible public benchmarks",
+        "Built for insurance and applied ML roles",
+    ),
     "close",
 )
 base.SCENES = tuple(scenes)
