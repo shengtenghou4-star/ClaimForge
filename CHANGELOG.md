@@ -2,6 +2,28 @@
 
 All notable changes to ClaimForge are documented here.
 
+## 0.4.0 — Adjudication feedback loop
+
+### Added
+
+- immutable scored-claim feature snapshots linked to persistent cases;
+- SHA-256 payload fingerprints and model-version lineage;
+- automatic removal of hidden or pre-existing fraud labels from stored evidence;
+- conservative adjudicated-label construction from cleared and recovered outcomes;
+- feedback completeness, class balance, and model-version summaries;
+- CSV feedback export through API and CLI;
+- evidence provenance and feedback API endpoints;
+- Streamlit adjudication feedback console with observed diagnostics;
+- explicit selective-label and label-maturity warnings;
+- immutable evidence, conservative labeling, and feedback export tests.
+
+### Changed
+
+- health checks now validate model, case, and evidence stores;
+- case intake now preserves the exact feature payload used at scoring time;
+- the case CLI now captures evidence during queue import;
+- packaged the project as beta version 0.4.0.
+
 ## 0.3.0 — Investigation operations
 
 ### Added
