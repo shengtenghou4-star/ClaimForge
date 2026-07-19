@@ -77,7 +77,7 @@ select = ["E", "F", "I", "B", "UP"]
 ignore = ["B008", "B904", "E501"]
 
 [tool.ruff.lint.per-file-ignores]
-"scripts/run_paper_experiments.py" = ["F541"]
+"scripts/run_paper_experiments.py" = ["F541", "I001", "UP035"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["claimforge", "run_external_benchmark", "render_demo_video"]
