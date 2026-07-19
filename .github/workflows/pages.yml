@@ -5,10 +5,12 @@ on:
     branches: [main]
     paths:
       - "site/**"
+      - "scripts/render_demo_video.py"
       - ".github/workflows/pages.yml"
   pull_request:
     paths:
       - "site/**"
+      - "scripts/render_demo_video.py"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
@@ -24,31 +26,79 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
-      - name: Validate standalone demo
+      - name: Install deterministic media dependencies
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes espeak ffmpeg fonts-dejavu-core
+          python -m pip install --upgrade pip pillow
+      - name: Render three-minute product tour
+        run: python scripts/render_demo_video.py --output-dir site/media
+      - name: Validate public proof package
         shell: bash
         run: |
           python - <<'PY'
           from html.parser import HTMLParser
           from pathlib import Path
 
-          path = Path("site/index.html")
-          text = path.read_text(encoding="utf-8")
-          HTMLParser().feed(text)
-          required = [
-              "ClaimForge",
-              "Investigation Queue",
-              "Score Scenario",
-              "Independent audit",
-              "Honest boundary",
-              "No production carrier performance is claimed",
-          ]
-          missing = [item for item in required if item not in text]
-          if missing:
-              raise SystemExit(f"Missing public-demo evidence: {missing}")
-          if "<script" not in text or "<style" not in text:
-              raise SystemExit("Demo must remain a standalone interactive page")
-          print(f"Validated {path} ({len(text):,} characters)")
+          pages = {
+              Path("site/index.html"): [
+                  "ClaimForge",
+                  "Investigation Queue",
+                  "Score Scenario",
+                  "Independent audit",
+                  "Honest boundary",
+                  "No production carrier performance is claimed",
+              ],
+              Path("site/video.html"): [
+                  "Three-minute product tour",
+                  "claimforge-demo.mp4",
+                  "claimforge-demo.vtt",
+                  "Evidence boundary",
+              ],
+          }
+          for path, required in pages.items():
+              text = path.read_text(encoding="utf-8")
+              HTMLParser().feed(text)
+              missing = [item for item in required if item not in text]
+              if missing:
+                  raise SystemExit(f"{path} is missing public-proof evidence: {missing}")
+          if "<script" not in pages.keys().__iter__().__next__().read_text(encoding="utf-8"):
+              raise SystemExit("Interactive demo must remain a standalone browser product")
+          video = Path("site/media/claimforge-demo.mp4")
+          captions = Path("site/media/claimforge-demo.vtt")
+          poster = Path("site/media/claimforge-demo-poster.png")
+          for asset in (video, captions, poster):
+              if not asset.exists() or asset.stat().st_size == 0:
+                  raise SystemExit(f"Missing generated asset: {asset}")
+          if not captions.read_text(encoding="utf-8").startswith("WEBVTT"):
+              raise SystemExit("Captions are not valid WebVTT")
+          print(f"Validated public proof package; video bytes={video.stat().st_size:,}")
           PY
+      - name: Validate media duration and codecs
+        shell: bash
+        run: |
+          duration=$(ffprobe -v error -show_entries format=duration -of default=nw=1:nk=1 site/media/claimforge-demo.mp4)
+          python - "$duration" <<'PY'
+          import sys
+          duration = float(sys.argv[1])
+          if not 179.0 <= duration <= 181.5:
+              raise SystemExit(f"Expected a three-minute video, received {duration:.3f} seconds")
+          print(f"Validated video duration: {duration:.3f} seconds")
+          PY
+          ffprobe -v error \
+            -select_streams v:0 \
+            -show_entries stream=codec_name,width,height,r_frame_rate \
+            -of default=nw=1 site/media/claimforge-demo.mp4 | tee video-probe.txt
+          grep -q '^codec_name=h264$' video-probe.txt
+          grep -q '^width=1280$' video-probe.txt
+          grep -q '^height=720$' video-probe.txt
+      - name: Preserve validated public site
+        uses: actions/upload-artifact@v4
+        with:
+          name: claimforge-public-site
+          path: site
+          retention-days: 7
 
   deploy:
     if: github.event_name != 'pull_request'
@@ -62,7 +112,11 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - name: Download validated site
+        uses: actions/download-artifact@v4
+        with:
+          name: claimforge-public-site
+          path: site
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload static demo
