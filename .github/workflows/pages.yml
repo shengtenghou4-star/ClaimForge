@@ -6,11 +6,21 @@ on:
     paths:
       - "site/**"
       - "scripts/render_demo_video.py"
+      - "scripts/render_demo_video_scoped.py"
+      - "scripts/validate_public_claims.py"
+      - "docs/EVIDENCE_CLAIMS.md"
+      - "docs/ECONOMIC_ASSUMPTIONS.md"
+      - "docs/evidence/evidence_claims.json"
       - ".github/workflows/pages.yml"
   pull_request:
     paths:
       - "site/**"
       - "scripts/render_demo_video.py"
+      - "scripts/render_demo_video_scoped.py"
+      - "scripts/validate_public_claims.py"
+      - "docs/EVIDENCE_CLAIMS.md"
+      - "docs/ECONOMIC_ASSUMPTIONS.md"
+      - "docs/evidence/evidence_claims.json"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
@@ -32,8 +42,10 @@ jobs:
           sudo apt-get update
           sudo apt-get install --yes espeak ffmpeg fonts-dejavu-core
           python -m pip install --upgrade pip pillow
-      - name: Render three-minute product tour
-        run: python scripts/render_demo_video.py --output-dir site/media
+      - name: Render evidence-scoped three-minute product tour
+        run: python scripts/render_demo_video_scoped.py --output-dir site/media
+      - name: Validate public evidence wording
+        run: python scripts/validate_public_claims.py
       - name: Validate public proof package
         shell: bash
         run: |
@@ -46,8 +58,8 @@ jobs:
                   "ClaimForge",
                   "Investigation Queue",
                   "Score Scenario",
-                  "Independent audit",
-                  "Honest boundary",
+                  "Assumption-driven economics",
+                  "Automated security controls",
                   "No production carrier performance is claimed",
               ],
               Path("site/video.html"): [
@@ -55,6 +67,7 @@ jobs:
                   "claimforge-demo.mp4",
                   "claimforge-demo.vtt",
                   "Evidence boundary",
+                  "Automated security control lane",
               ],
               Path("site/benchmark.html"): [
                   "External insurance benchmark",
@@ -64,12 +77,12 @@ jobs:
                   "no dollar-value claim is made",
               ],
               Path("site/validation.html"): [
-                  "Expanded external validation",
-                  "2.86×",
-                  "Five-seed AUC std",
-                  "20% missing AUC",
-                  "not a carrier pilot",
-                  "fairness certification",
+                  "Historical fraud benchmark",
+                  "120 of 238",
+                  "policy ownership—not fraud",
+                  "1994–1996",
+                  "not a state-of-the-art claim",
+                  "Assumption-driven economics",
               ],
           }
           for path, required in pages.items():
@@ -88,6 +101,14 @@ jobs:
                   raise SystemExit(f"Missing generated asset: {asset}")
           if not captions.read_text(encoding="utf-8").startswith("WEBVTT"):
               raise SystemExit("Captions are not valid WebVTT")
+          caption_text = captions.read_text(encoding="utf-8")
+          for phrase in (
+              "explicit assumptions, not validated carrier savings",
+              "not a third party audit or assurance opinion",
+              "nineteen ninety four through nineteen ninety six",
+          ):
+              if phrase not in caption_text:
+                  raise SystemExit(f"Video captions missing evidence boundary: {phrase}")
           print(f"Validated public proof package; video bytes={video.stat().st_size:,}")
           PY
       - name: Validate media duration and codecs
