@@ -1,30 +1,35 @@
 # ClaimForge independent-author paper
 
-## Working title
+## Final title
 
-**Robust and Cost-Sensitive Fraud Investigation Triage under Temporal Shift, Domain Shift, and Missing Data**
+**When Fraud Models Look Better Than They Are: Feature Timing, Benchmark Artifacts, and Budget-Constrained Investigation Triage**
 
-The title remains provisional. If the completed evidence supports only fixed-budget ranking plus semi-synthetic economics, the final title will use **budget-sensitive** rather than imply observed carrier costs or savings.
+The project is now an evaluation-methodology paper rather than a product-performance report. Its central result is that prediction-time feature assumptions and benchmark-generation artifacts can change apparent fraud-ranking performance far more than switching among competitive tabular models.
 
-## Research questions
+## Completed evidence
 
-1. How well does fraud-investigation ranking survive temporal shift?
-2. How does the evaluation discipline transfer to a separate insurance dataset and task?
-3. Under fixed investigation capacity, how much does model ranking improve fraud yield, and when does amount-aware ranking add value under explicit simulated cost assumptions?
+- FraudOracle: train on 1994, select on 1995, refit on 1994-1995, and evaluate on 1996 with a conservative 27-feature intake boundary.
+- Primary XGBoost result: ROC-AUC 0.6402, average precision 0.1020, and 1.550x top-decile lift.
+- Paired timing sensitivity: restoring the undocumented-time `Fault` field raises ROC-AUC by 0.1299 and top-decile lift by 0.6108x.
+- Rolling half-year analysis, prospective calibration, five-seed stability, repeated missingness, noise, feature-shift, prevalence-shift, and subgroup diagnostics.
+- Prespecified-after-audit Minitab fraud-target replication: ROC-AUC 0.6452 and 1.8647x top-decile lift on the 2024 test period.
+- Frozen Vehicle Claims replication followed by a disclosed post-hoc audit: the apparent roughly 3x lift collapses to random after generator sentinels are removed.
+- COIL 2000 cross-task capacity ranking and semi-synthetic economic sensitivity, both reported with explicit limits.
 
-## Confirmatory protocol
+## Manuscript assets
 
-The primary experiment does not select a champion on the final holdout.
+- `paper/manuscript/main.tex` - modular 10-page IEEE-style paper.
+- `paper/manuscript/supplement.tex` - 16-page supplementary report.
+- `paper/manuscript/sections/` - complete manuscript sections.
+- `paper/manuscript/tables/` - verified supplementary tables.
+- `paper/references.bib` - checked bibliography and dataset references.
+- `scripts/build_manuscript_assets.py` - regenerates all publication figures from workflow artifacts.
+- `paper/CHINESE_SUMMARY.md` - detailed Chinese summary.
+- `paper/RESULTS_LEDGER.md` and `paper/VERIFIED_STATISTICS.md` - machine-verified result ledger.
+- `paper/REPRODUCIBILITY_CHECKLIST.md` - final evidence checklist.
+- `paper/SUBMISSION_NOTES.md` - venue positioning and claim boundaries.
 
-- **Model-selection window:** train on 1994 and compare fixed baselines on 1995 using average precision.
-- **Confirmation window:** refit the selected model on 1994–1995 and evaluate once on 1996.
-- **Primary feature set:** strict intake-oriented features; identifiers, operational assignment, supplements, and uncertain fault attribution are excluded.
-- **Secondary analyses:** all baseline models on the confirmation set, broader feature sets, repeated stress tests, subgroup diagnostics, and COIL 2000 cross-task ranking.
-- **Economics:** semi-synthetic sensitivity analysis only. No realized carrier savings, ROI, or recovery claim is permitted.
-
-The protocol is currently marked `development`. It will be changed to `frozen` before the confirmatory results are used in the manuscript. Changes after freezing must be recorded and the affected analysis labeled exploratory.
-
-## Reproduce
+## Reproduce experiments
 
 ```bash
 python -m venv .venv
@@ -35,31 +40,10 @@ pip install -e ".[dev]"
 python scripts/run_paper_experiments.py --output-dir artifacts/paper
 ```
 
-The same command is executed by `.github/workflows/paper-experiments.yml`. The workflow captures the complete installed environment and uploads the result package.
-
-## Outputs
-
-`artifacts/paper/` contains:
-
-- `results.json` and `run_manifest.json`;
-- exact environment and platform metadata;
-- confirmation-set predictions;
-- model-selection and confirmation tables;
-- fixed-capacity budget curves;
-- feature-set ablations;
-- seed stability and repeated missingness, noise, feature-shift, and class-shift tests;
-- subgroup diagnostics with small-count suppression flags;
-- COIL 2000 cross-task results;
-- semi-synthetic cost/recovery sensitivity tables;
-- publication-oriented PDF and PNG figures.
+The follow-up, Minitab, and Vehicle Claims workflows are separate so their protocol histories remain visible. Each workflow verifies source identity, captures the installed environment, writes row-level predictions and tables, and uploads a derived artifact package.
 
 ## Evidence boundaries
 
-- FraudOracle is a historical 1994–1996 public benchmark and cannot establish modern carrier performance.
-- Feature availability at initial investigation referral is only partially documented by the public release. The strict feature set is therefore deliberately conservative, and broader sets are sensitivity analyses.
-- COIL 2000 predicts caravan-policy ownership. It tests imbalanced ranking on a second insurance task, not fraud transfer.
-- Public fraud labels are subject to historical investigation and selective-label processes that cannot be removed from this dataset.
-- Dollar outputs are generated from simulated claim amounts and explicit review-cost/recovery assumptions.
-- Subgroup results are descriptive diagnostics, not fairness or legal compliance findings.
+The paper does not claim state-of-the-art fraud detection, current real-carrier generalization, realized savings or ROI, fairness certification, or definitive proof that `Fault` is post-referral leakage. Minitab is demonstration data, COIL is not a fraud task, and the Vehicle Claims cleaned result is a post-hoc diagnostic rather than a new confirmation estimate.
 
-See `paper/AUDIT.md`, `paper/configs/core.yaml`, and `paper/data_manifest.json` for the full audit, protocol, and immutable data checks.
+See `paper/AUDIT.md`, `paper/RESULTS_LEDGER.md`, `paper/VERIFIED_STATISTICS.md`, and `paper/manuscript/README.md` for the complete audit trail.
