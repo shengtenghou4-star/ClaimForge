@@ -33,13 +33,16 @@ The audit agent has its own workflow, command-line entry point, runtime attack s
 | AUTH-002 | Human actor identity is derived from `X-Actor-ID`, not mutable JSON fields. |
 | EVID-001 | Evidence rejects conflicting writes, verifies SHA-256 integrity, and is append-only at the database layer. |
 | LABEL-001 | Only strongly adjudicated outcomes enter the model-feedback export. |
+| SQL-001 | Allowlisted case filters resist SQL-injection payloads and bind all values. |
 | CI-001 | Security and runtime audit checks run in a workflow separate from normal product tests. |
+
+Bandit test B608 cannot distinguish the hardcoded filter-clause allowlist from arbitrary SQL interpolation. That single heuristic is delegated to SQL-001, which attacks the live query path with malicious status, assignee, and risk-band payloads. All other Bandit checks remain enabled.
 
 ## Local execution
 
 ```bash
 pip install -e ".[dev,audit]"
-claimforge-audit run --output-dir artifacts/independent_audit
+claimforge-audit --output-dir artifacts/independent_audit
 ```
 
 Outputs:
@@ -47,7 +50,10 @@ Outputs:
 ```text
 artifacts/independent_audit/
 ├── audit_report.json
-└── audit_report.md
+├── audit_report.md
+├── bandit.json
+├── bandit.txt
+└── pip-audit.json
 ```
 
 A non-zero exit code means at least one critical or high finding remains unresolved.
@@ -68,7 +74,7 @@ Protected endpoints require `CLAIMFORGE_API_KEY` by default. When no key is conf
 
 `CLAIMFORGE_ALLOW_UNAUTHENTICATED=true` exists only for an isolated local demonstration. It must not be enabled in a shared environment.
 
-## Evidence and label policy
+## Evidence and model-artifact policy
 
 Evidence snapshots:
 
@@ -77,6 +83,10 @@ Evidence snapshots:
 - reject repeat writes with changed payload or metadata;
 - install database triggers that block update and deletion;
 - verify integrity before retrieval or feedback export.
+
+Model bundles are accompanied by a `.sha256` sidecar. ClaimForge verifies that digest before invoking `joblib.load`; a missing or mismatched checksum marks the service degraded and blocks scoring.
+
+## Label policy
 
 Feedback labels are deliberately conservative:
 
