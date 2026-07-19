@@ -1,0 +1,80 @@
+name: External Insurance Benchmark
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/run_external_benchmark.py"
+      - "docs/EXTERNAL_BENCHMARK.md"
+      - ".github/workflows/external-benchmark.yml"
+      - "pyproject.toml"
+  pull_request:
+    paths:
+      - "scripts/run_external_benchmark.py"
+      - "docs/EXTERNAL_BENCHMARK.md"
+      - ".github/workflows/external-benchmark.yml"
+      - "pyproject.toml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: external-benchmark-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  public-motor-claims:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install benchmark dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+      - name: Run future-year external benchmark
+        run: |
+          python scripts/run_external_benchmark.py \
+            --output-dir artifacts/external_benchmark \
+            --bootstrap-repetitions 300 \
+            --minimum-auc 0.60
+      - name: Validate provenance and decision metrics
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          path = Path("artifacts/external_benchmark/benchmark_results.json")
+          results = json.loads(path.read_text(encoding="utf-8"))
+          assert results["dataset"]["rows"] == 15420
+          assert results["dataset"]["columns"] == 33
+          assert results["dataset"]["fraud_rows"] == 923
+          assert results["provenance"]["license_name"]
+          assert len(results["provenance"]["sha256"]) == 64
+          assert results["split"]["test_year"] == max(results["split"]["train_years"]) + 1
+          assert results["method"]["test_set_tuning"] is False
+          assert results["method"]["resampling"] is False
+          for model in results["models"].values():
+              assert 0.0 <= model["roc_auc"] <= 1.0
+              assert 0.0 <= model["average_precision"] <= 1.0
+              top_ten = next(item for item in model["capacity_metrics"] if item["fraction"] == 0.10)
+              assert top_ten["capacity"] > 0
+              assert top_ten["fraud_found"] > 0
+              assert top_ten["lift_vs_random"] > 1.0
+          print("Validated public-data provenance, future-year holdout, and queue metrics")
+          PY
+      - name: Upload external benchmark evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: claimforge-external-benchmark
+          path: |
+            artifacts/external_benchmark/benchmark_results.json
+            artifacts/external_benchmark/benchmark_report.md
+            artifacts/external_benchmark/holdout_predictions.csv
+          retention-days: 90
