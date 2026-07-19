@@ -1,4 +1,4 @@
-name: Expanded Validation Suite
+name: Public Evidence Validation Suite
 
 on:
   push:
@@ -6,10 +6,15 @@ on:
     paths:
       - "scripts/run_validation_suite.py"
       - "scripts/run_external_benchmark.py"
+      - "scripts/validate_public_claims.py"
       - "src/claimforge/validation.py"
       - "tests/test_validation.py"
+      - "tests/test_public_claims.py"
       - "docs/VALIDATION_SUITE.md"
+      - "docs/EVIDENCE_CLAIMS.md"
+      - "docs/ECONOMIC_ASSUMPTIONS.md"
       - "docs/evidence/validation_suite_summary.json"
+      - "docs/evidence/evidence_claims.json"
       - "site/validation.html"
       - ".github/workflows/validation-suite.yml"
       - "pyproject.toml"
@@ -17,10 +22,15 @@ on:
     paths:
       - "scripts/run_validation_suite.py"
       - "scripts/run_external_benchmark.py"
+      - "scripts/validate_public_claims.py"
       - "src/claimforge/validation.py"
       - "tests/test_validation.py"
+      - "tests/test_public_claims.py"
       - "docs/VALIDATION_SUITE.md"
+      - "docs/EVIDENCE_CLAIMS.md"
+      - "docs/ECONOMIC_ASSUMPTIONS.md"
       - "docs/evidence/validation_suite_summary.json"
+      - "docs/evidence/evidence_claims.json"
       - "site/validation.html"
       - ".github/workflows/validation-suite.yml"
       - "pyproject.toml"
@@ -34,7 +44,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  expanded-insurance-validation:
+  public-insurance-evidence:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
@@ -53,12 +63,12 @@ jobs:
           pip install -e ".[dev]"
           mkdir -p artifacts/validation_suite
           python -m pip freeze > artifacts/validation_suite/environment.txt
-      - name: Run expanded public insurance validation
+      - name: Run public insurance evidence suite
         run: |
           python scripts/run_validation_suite.py \
             --output-dir artifacts/validation_suite \
             --bootstrap-repetitions 200
-      - name: Validate evidence shape, locked metrics, and honesty boundaries
+      - name: Validate evidence shape, metrics, baselines, and boundaries
         shell: bash
         run: |
           python - <<'PY'
@@ -97,6 +107,21 @@ jobs:
               close(top_ten["positive_capture"], locked_split["top_10_positive_capture"])
               close(top_ten["lift_vs_random"], locked_split["top_10_lift_vs_random"])
 
+          latest_models = generated["motor_claims"]["temporal_splits"][-1]["models"]
+          baseline = locked["motor_claims"]["final_holdout_baselines"]
+          logistic = latest_models["balanced_logistic"]
+          logistic_top_ten = next(row for row in logistic["capacity_curve"] if row["fraction"] == 0.10)
+          close(logistic["roc_auc"], baseline["balanced_logistic"]["roc_auc"])
+          close(logistic["average_precision"], baseline["balanced_logistic"]["average_precision"])
+          assert logistic_top_ten["positives_found"] == baseline["balanced_logistic"]["positives_found"] == 30
+          close(logistic_top_ten["lift_vs_random"], baseline["balanced_logistic"]["lift_vs_random"])
+
+          extra = latest_models["extra_trees"]
+          extra_top_ten = next(row for row in extra["capacity_curve"] if row["fraction"] == 0.10)
+          assert extra_top_ten["positives_found"] == baseline["extra_trees"]["positives_found"] == 45
+          assert baseline["perfect_ordering_upper_bound"]["positives_found"] == 213
+          close(baseline["perfect_ordering_upper_bound"]["lift"], 10.0)
+
           stability = generated["motor_claims"]["robustness"]["seed_stability"]
           close(stability["roc_auc"]["std"], locked["motor_claims"]["five_seed_stability"]["roc_auc_std"])
           close(stability["roc_auc"]["min"], locked["motor_claims"]["five_seed_stability"]["roc_auc_min"])
@@ -113,10 +138,20 @@ jobs:
           coil_champion = locked["coil_2000"]["ranking_champion"]
           coil_model = generated["coil_2000"]["models"][coil_champion["model"]]
           coil_top_ten = next(row for row in coil_model["capacity_curve"] if row["fraction"] == 0.10)
+          coil_top_twenty = next(row for row in coil_model["capacity_curve"] if row["fraction"] == 0.20)
           close(coil_model["roc_auc"], coil_champion["roc_auc"])
           close(coil_model["average_precision"], coil_champion["average_precision"])
-          close(coil_top_ten["positive_capture"], coil_champion["top_10_positive_capture"])
+          assert coil_top_ten["positives_found"] == coil_champion["top_10_positives_found"] == 68
           close(coil_top_ten["lift_vs_random"], coil_champion["top_10_lift_vs_random"])
+          assert coil_top_twenty["capacity"] == coil_champion["top_20_capacity"] == 800
+          assert coil_top_twenty["positives_found"] == coil_champion["top_20_positives_found"] == 120
+          close(coil_top_twenty["positive_capture"], coil_champion["top_20_positive_capture"])
+
+          official = locked["coil_2000"]["official_challenge_comparison"]
+          assert official["selection_capacity"] == 800
+          assert official["linear_benchmark"] == 118
+          assert official["claimforge_balanced_logistic"] == 120
+          assert official["competition_winner"] == 121
 
           subgroup_fields = set(
               generated["motor_claims"]["robustness"]["subgroup_diagnostics"]
@@ -132,18 +167,21 @@ jobs:
           ]
           missing = [item for item in required if item not in report]
           if missing:
-              raise SystemExit(f"Missing validation boundaries: {missing}")
-          print("Validated locked external evidence, robustness gates, and honest scope boundaries")
+              raise SystemExit(f"Missing generated-report boundaries: {missing}")
+          print("Validated locked evidence, baseline context, and honest scope boundaries")
           PY
-      - name: Upload expanded validation evidence
+          python scripts/validate_public_claims.py
+      - name: Upload public validation evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: claimforge-expanded-validation
+          name: claimforge-public-evidence-suite
           path: |
             artifacts/validation_suite/validation_results.json
             artifacts/validation_suite/validation_report.md
             artifacts/validation_suite/motor_latest_predictions.csv
             artifacts/validation_suite/coil_holdout_predictions.csv
             artifacts/validation_suite/environment.txt
+            docs/evidence/validation_suite_summary.json
+            docs/evidence/evidence_claims.json
           retention-days: 90
