@@ -2,6 +2,7 @@
 
 [![CI](https://github.com/shengtenghou4-star/7/actions/workflows/ci.yml/badge.svg)](https://github.com/shengtenghou4-star/7/actions/workflows/ci.yml)
 [![Independent Audit](https://github.com/shengtenghou4-star/7/actions/workflows/independent-audit.yml/badge.svg)](https://github.com/shengtenghou4-star/7/actions/workflows/independent-audit.yml)
+[![Live Demo](https://img.shields.io/badge/live-demo-59d9ff)](https://shengtenghou4-star.github.io/7/)
 ![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12-blue)
 ![FastAPI](https://img.shields.io/badge/API-FastAPI-009688)
 ![Streamlit](https://img.shields.io/badge/UI-Streamlit-FF4B4B)
@@ -20,6 +21,10 @@ ClaimForge answers three operating questions:
 > Once selected, how do we assign, investigate, audit, adjudicate, and safely reuse the resulting evidence?
 
 The repository runs without private data, paid APIs, or hidden services. Seeded synthetic claims prove the complete architecture and workflow; they do **not** prove production fraud performance.
+
+**[Open the interactive public demo →](https://shengtenghou4-star.github.io/7/)**
+
+The public demo is a standalone hiring and pilot proof. It exposes the product workflow, queue economics, a transparent claim-scenario simulator, and the independent audit controls without pretending that browser calculations are the trained Python model.
 
 ## Five-minute proof
 
@@ -229,7 +234,7 @@ The API and dashboard share a named persistent volume containing model artifacts
 
 ## Review paths
 
-**Hiring manager:** [Recruiter One-Pager](docs/RECRUITER_ONE_PAGER.md) · [Technical Case Study](docs/CASE_STUDY.md) · [Interview Guide](docs/INTERVIEW_GUIDE.md) · [Demo Script](docs/DEMO_SCRIPT.md)
+**Hiring manager:** [Interactive Demo](https://shengtenghou4-star.github.io/7/) · [Recruiter One-Pager](docs/RECRUITER_ONE_PAGER.md) · [Technical Case Study](docs/CASE_STUDY.md) · [Interview Guide](docs/INTERVIEW_GUIDE.md) · [Demo Script](docs/DEMO_SCRIPT.md)
 
 **Pilot buyer:** [Commercial Playbook](docs/COMMERCIAL_PLAYBOOK.md) · executive report · temporal backtest · case operations console
 
