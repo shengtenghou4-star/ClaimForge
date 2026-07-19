@@ -78,6 +78,7 @@ ignore = ["B008", "B904", "E501"]
 
 [tool.ruff.lint.per-file-ignores]
 "scripts/run_paper_experiments.py" = ["F541", "I001", "UP035"]
+"scripts/run_paper_followup.py" = ["F401"]
 
 [tool.ruff.lint.isort]
 known-first-party = [
