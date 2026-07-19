@@ -203,6 +203,72 @@ class IndependentAuditAgent:
                 "Export labels only from recovered+suspected_fraud or cleared+legitimate outcomes.",
             )
 
+    def audit_sql_parameterization(self) -> None:
+        """Attack the one allowlisted query builder that Bandit cannot reason about."""
+        with tempfile.TemporaryDirectory(prefix="claimforge-sql-audit-") as directory:
+            store = CaseStore(Path(directory) / "audit.db")
+            store.create_case(
+                {
+                    "claim_id": "SQL-001",
+                    "fraud_probability": 0.71,
+                    "claim_amount": 10_000.0,
+                    "expected_net_value": 3_000.0,
+                    "risk_band": "high",
+                    "reason_codes": [],
+                    "assignee": "alice",
+                }
+            )
+            store.create_case(
+                {
+                    "claim_id": "SQL-002",
+                    "fraud_probability": 0.20,
+                    "claim_amount": 2_000.0,
+                    "expected_net_value": 100.0,
+                    "risk_band": "low",
+                    "reason_codes": [],
+                    "assignee": "bob",
+                }
+            )
+            malicious = "alice' OR 1=1 --"
+            assignee_rows = store.list_cases(assignee=malicious)
+            risk_rows = store.list_cases(risk_band="high' OR 1=1 --")
+            invalid_status_rejected = False
+            try:
+                store.list_cases(status="new' OR 1=1 --")
+            except ValueError:
+                invalid_status_rejected = True
+            source = self._source("src/claimforge/casework.py")
+            hardcoded_clauses_only = all(
+                marker in source
+                for marker in (
+                    'clauses.append("status = ?")',
+                    'clauses.append("assignee = ?")',
+                    'clauses.append("risk_band = ?")',
+                )
+            )
+            passed = (
+                assignee_rows == []
+                and risk_rows == []
+                and invalid_status_rejected
+                and hardcoded_clauses_only
+            )
+            self.record(
+                "SQL-001",
+                "Case-list filters resist SQL injection despite allowlisted query assembly",
+                "high",
+                passed,
+                json.dumps(
+                    {
+                        "malicious_assignee_matches": len(assignee_rows),
+                        "malicious_risk_matches": len(risk_rows),
+                        "invalid_status_rejected": invalid_status_rejected,
+                        "hardcoded_clauses_only": hardcoded_clauses_only,
+                    },
+                    sort_keys=True,
+                ),
+                "Keep column clauses hardcoded, bind every value, and retain this adversarial gate.",
+            )
+
     def audit_ci_independence(self) -> None:
         workflow = self._source(".github/workflows/independent-audit.yml")
         passed = all(
@@ -227,6 +293,7 @@ class IndependentAuditAgent:
         self.audit_authentication()
         self.audit_actor_identity()
         self.audit_evidence_controls()
+        self.audit_sql_parameterization()
         self.audit_ci_independence()
         blocking = [
             finding
