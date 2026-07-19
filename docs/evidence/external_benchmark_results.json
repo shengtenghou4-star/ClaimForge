@@ -1,0 +1,145 @@
+{
+  "benchmark_version": "1.0",
+  "dataset": {
+    "columns": 33,
+    "duplicate_rows": 0,
+    "feature_count_after_identifier_removal": 30,
+    "fraud_rate": 0.05985732814526589,
+    "fraud_rows": 923,
+    "missing_cells": 0,
+    "rows": 15420,
+    "target_column": "FraudFound_P",
+    "year_column": "Year"
+  },
+  "generated_at": "2026-07-19T07:02:22.387015+00:00",
+  "limitations": [
+    "Historical 1994–1996 public benchmark, not a modern carrier portfolio.",
+    "Public release provenance is secondary to the original Angoss source.",
+    "No reliable claim amount or recovery field is used, so no dollar-value claim is made.",
+    "A future-year holdout does not prove transfer across carriers, products, or jurisdictions.",
+    "Protected-class and subgroup review is outside this benchmark and remains required."
+  ],
+  "method": {
+    "bootstrap_repetitions": 300,
+    "identifier_fields_removed": [
+      "PolicyNumber"
+    ],
+    "minimum_auc_gate": 0.6,
+    "random_seed": 42,
+    "resampling": false,
+    "test_set_tuning": false
+  },
+  "models": {
+    "balanced_logistic": {
+      "average_precision": 0.09588639879826015,
+      "average_precision_95_ci": [
+        0.08224598044034732,
+        0.12119195799829907
+      ],
+      "brier_score": 0.18193359988128538,
+      "capacity_metrics": [
+        {
+          "capacity": 204,
+          "fraction": 0.05,
+          "fraud_capture": 0.06572769953051644,
+          "fraud_found": 14,
+          "lift_vs_random": 1.315520574426954,
+          "precision": 0.06862745098039216
+        },
+        {
+          "capacity": 408,
+          "fraction": 0.1,
+          "fraud_capture": 0.14084507042253522,
+          "fraud_found": 30,
+          "lift_vs_random": 1.4094863297431648,
+          "precision": 0.07352941176470588
+        },
+        {
+          "capacity": 817,
+          "fraction": 0.2,
+          "fraud_capture": 0.3192488262910798,
+          "fraud_found": 68,
+          "lift_vs_random": 1.5954626165807575,
+          "precision": 0.0832313341493268
+        }
+      ],
+      "roc_auc": 0.7388409700234135,
+      "roc_auc_95_ci": [
+        0.7171551511380165,
+        0.7619111117623651
+      ],
+      "threshold_0_5": {
+        "f1": 0.17786069651741293,
+        "precision": 0.1025089605734767,
+        "recall": 0.6713615023474179
+      }
+    },
+    "extra_trees": {
+      "average_precision": 0.11748649856816105,
+      "average_precision_95_ci": [
+        0.09759533009358137,
+        0.14743646845648517
+      ],
+      "brier_score": 0.06093205057115803,
+      "capacity_metrics": [
+        {
+          "capacity": 204,
+          "fraction": 0.05,
+          "fraud_capture": 0.13615023474178403,
+          "fraud_found": 29,
+          "lift_vs_random": 2.7250069041701184,
+          "precision": 0.14215686274509803
+        },
+        {
+          "capacity": 408,
+          "fraction": 0.1,
+          "fraud_capture": 0.2112676056338028,
+          "fraud_found": 45,
+          "lift_vs_random": 2.1142294946147473,
+          "precision": 0.11029411764705882
+        },
+        {
+          "capacity": 817,
+          "fraction": 0.2,
+          "fraud_capture": 0.41784037558685444,
+          "fraud_found": 89,
+          "lift_vs_random": 2.088179012877756,
+          "precision": 0.10893512851897184
+        }
+      ],
+      "roc_auc": 0.7566874112894422,
+      "roc_auc_95_ci": [
+        0.7321596544821514,
+        0.7830954998413475
+      ],
+      "threshold_0_5": {
+        "f1": 0.08664259927797834,
+        "precision": 0.1875,
+        "recall": 0.056338028169014086
+      }
+    }
+  },
+  "provenance": {
+    "api_url": "https://api.figshare.com/v2/articles/24994233",
+    "article_id": 24994233,
+    "article_url": "https://figshare.com/articles/dataset/fraud_oracle_csv/24994233",
+    "declared_md5": "b8e601d515792e8fa1b8780b932ce433",
+    "doi": "10.6084/m9.figshare.24994233.v1",
+    "download_url": "https://ndownloader.figshare.com/files/44033394",
+    "file_name": "fraud_oracle.csv",
+    "license_name": "CC BY 4.0",
+    "sha256": "8b6aa59764ef4f8b058598d3e8f325ef3623f52f4b1cd4ef946baebb5ccfa9a6",
+    "title": "fraud_oracle.csv"
+  },
+  "split": {
+    "test_fraud_rate": 0.05216752387950037,
+    "test_rows": 4083,
+    "test_year": 1996,
+    "train_fraud_rate": 0.0626267972126665,
+    "train_rows": 11337,
+    "train_years": [
+      1994,
+      1995
+    ]
+  }
+}
