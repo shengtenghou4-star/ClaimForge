@@ -6,11 +6,12 @@ services:
     environment:
       CLAIMFORGE_MODEL_PATH: /app/artifacts/model.joblib
       CLAIMFORGE_DB_PATH: /app/artifacts/claimforge.db
-      CLAIMFORGE_API_KEY: ${CLAIMFORGE_API_KEY:-}
+      CLAIMFORGE_API_KEY: ${CLAIMFORGE_API_KEY:?Set CLAIMFORGE_API_KEY in .env before starting}
+      CLAIMFORGE_ALLOW_UNAUTHENTICATED: ${CLAIMFORGE_ALLOW_UNAUTHENTICATED:-false}
     volumes:
       - claimforge-data:/app/artifacts
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      test: ["CMD", "python", "-c", "import json,urllib.request; data=json.load(urllib.request.urlopen('http://localhost:8000/health')); raise SystemExit(0 if data.get('status') == 'ok' else 1)"]
       interval: 20s
       timeout: 5s
       retries: 5
