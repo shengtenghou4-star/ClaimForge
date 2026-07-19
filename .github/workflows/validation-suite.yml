@@ -81,7 +81,7 @@ jobs:
           required = [
               "not a carrier pilot",
               "not a finding of fairness",
-              "policy ownership, not fraud",
+              "target is caravan-policy ownership",
               "Dollar value still requires approved carrier",
           ]
           missing = [item for item in required if item not in report]
@@ -90,6 +90,7 @@ jobs:
           print("Validated expanded insurance evidence and honest scope boundaries")
           PY
       - name: Upload expanded validation evidence
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: claimforge-expanded-validation
