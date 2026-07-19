@@ -38,6 +38,22 @@ The audit agent has its own workflow, command-line entry point, runtime attack s
 
 Bandit test B608 cannot distinguish the hardcoded filter-clause allowlist from arbitrary SQL interpolation. That single heuristic is delegated to SQL-001, which attacks the live query path with malicious status, assignee, and risk-band payloads. All other Bandit checks remain enabled.
 
+## Verified 0.5 audit evidence
+
+The independent release gate produced:
+
+- six of six runtime controls passed;
+- zero critical or high blocking findings remaining;
+- zero Bandit findings across 3,810 lines of application code;
+- zero known vulnerabilities across 68 audited dependency records;
+- conflicting evidence overwrite blocked;
+- direct SQL evidence tampering blocked;
+- all required append-only triggers present;
+- SQL injection payloads returned zero unauthorized matches;
+- ambiguous closure produced zero feedback labels.
+
+Ordinary CI independently produced 48 passing tests on Python 3.11 and Python 3.12 with 83.61% total branch-aware coverage, followed by a successful product smoke package.
+
 ## Local execution
 
 ```bash
