@@ -1,0 +1,129 @@
+name: Frozen External Vehicle Claims Replication
+
+on:
+  push:
+    branches:
+      - main
+      - "paper/**"
+    paths:
+      - "paper/configs/external_vehicle_claims.yaml"
+      - "paper/requirements-paper.txt"
+      - "scripts/run_external_vehicle_claims.py"
+      - "scripts/run_paper_experiments.py"
+      - "scripts/run_external_benchmark.py"
+      - "scripts/run_validation_suite.py"
+      - "src/claimforge/validation.py"
+      - "tests/test_external_vehicle_claims.py"
+      - ".github/workflows/external-vehicle-claims.yml"
+      - "pyproject.toml"
+  pull_request:
+    paths:
+      - "paper/configs/external_vehicle_claims.yaml"
+      - "paper/requirements-paper.txt"
+      - "scripts/run_external_vehicle_claims.py"
+      - "scripts/run_paper_experiments.py"
+      - "scripts/run_external_benchmark.py"
+      - "scripts/run_validation_suite.py"
+      - "src/claimforge/validation.py"
+      - "tests/test_external_vehicle_claims.py"
+      - ".github/workflows/external-vehicle-claims.yml"
+      - "pyproject.toml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: external-vehicle-claims-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frozen-external-replication:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      NUMEXPR_NUM_THREADS: "1"
+      PYTHONHASHSEED: "0"
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            paper/requirements-paper.txt
+            pyproject.toml
+      - name: Verify protocol was frozen in an earlier commit
+        run: |
+          python - <<'PY'
+          import subprocess
+          from pathlib import Path
+
+          path = "paper/configs/external_vehicle_claims.yaml"
+          current = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+          introduced = subprocess.check_output(
+              ["git", "log", "--diff-filter=A", "--format=%H", "--", path], text=True
+          ).strip().splitlines()
+          if not introduced:
+              raise SystemExit("Could not find protocol introduction commit")
+          if introduced[0] == current:
+              raise SystemExit("Protocol and first evaluation code must not be introduced in the same commit")
+          text = Path(path).read_text(encoding="utf-8")
+          if "protocol_status: frozen_before_first_evaluation" not in text:
+              raise SystemExit("External protocol is not frozen")
+          print(f"Protocol introduced before current evaluation commit: {introduced[0]}")
+          PY
+      - name: Install paper environment
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r paper/requirements-paper.txt
+          pip install -e ".[dev]"
+      - name: Lint and unit test external protocol
+        run: |
+          ruff check scripts/run_external_vehicle_claims.py tests/test_external_vehicle_claims.py
+          python -m py_compile scripts/run_external_vehicle_claims.py
+          pytest -q tests/test_external_vehicle_claims.py
+      - name: Run first frozen external evaluation
+        run: |
+          python scripts/run_external_vehicle_claims.py \
+            --output-dir artifacts/external_vehicle_claims \
+            --protocol paper/configs/external_vehicle_claims.yaml
+      - name: Validate immutable source and evidence boundaries
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          root = Path("artifacts/external_vehicle_claims")
+          result = json.loads((root / "results.json").read_text(encoding="utf-8"))
+          assert result["protocol_status"] == "frozen_before_first_evaluation"
+          assert result["provenance"]["git_blob_sha1"] == "9a9cf563f2bda1c8fbae44825d7cc9fbce68946e"
+          assert result["provenance"]["rows"] == 268255
+          assert result["evidence_boundaries"]["dataset"] == "synthetic automotive-repair insurance claims"
+          assert "real-carrier external validation" in result["evidence_boundaries"]["not_supported"]
+          required = [
+              root / "summary.md",
+              root / "results.json",
+              root / "test_predictions.csv",
+              root / "tables/model_selection.csv",
+              root / "tables/test_metrics.csv",
+              root / "tables/test_capacity.csv",
+              root / "tables/feature_timing_sensitivity.csv",
+              root / "tables/synthetic_amount_economics.csv",
+          ]
+          missing = [str(path) for path in required if not path.exists() or path.stat().st_size == 0]
+          if missing:
+              raise SystemExit(f"Missing or empty external outputs: {missing}")
+          print("Validated frozen source, split, output package, and synthetic evidence boundaries")
+          PY
+      - name: Upload frozen external evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: claimforge-external-vehicle-claims
+          path: artifacts/external_vehicle_claims
+          if-no-files-found: warn
+          retention-days: 90
