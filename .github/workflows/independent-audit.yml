@@ -24,9 +24,19 @@ jobs:
       - run: python -m pip install --upgrade pip
       - run: pip install -e ".[dev,audit]"
       - name: Static application security audit
-        run: bandit -q -r src/claimforge -x tests
+        shell: bash
+        run: |
+          mkdir -p artifacts/independent_audit
+          set +e
+          bandit -r src/claimforge -x tests -f json -o artifacts/independent_audit/bandit.json
+          status=$?
+          bandit -r src/claimforge -x tests -f txt -o artifacts/independent_audit/bandit.txt || true
+          cat artifacts/independent_audit/bandit.txt
+          exit $status
       - name: Dependency vulnerability audit
-        run: pip-audit --progress-spinner off
+        shell: bash
+        run: |
+          pip-audit --progress-spinner off --format json --output artifacts/independent_audit/pip-audit.json
       - name: Independent runtime control audit
         run: claimforge-audit run --output-dir artifacts/independent_audit
       - name: Upload independent audit evidence
