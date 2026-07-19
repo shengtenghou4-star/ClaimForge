@@ -5,7 +5,6 @@ from fastapi.testclient import TestClient
 from claimforge.modeling import save_bundle
 from claimforge.service import create_app, get_bundle, get_case_store, get_evidence_store
 
-
 ACTOR_HEADERS = {"X-Actor-ID": "alice"}
 
 
