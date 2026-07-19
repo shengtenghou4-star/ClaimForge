@@ -2,8 +2,10 @@
 
 [![CI](https://github.com/shengtenghou4-star/7/actions/workflows/ci.yml/badge.svg)](https://github.com/shengtenghou4-star/7/actions/workflows/ci.yml)
 [![Independent Audit](https://github.com/shengtenghou4-star/7/actions/workflows/independent-audit.yml/badge.svg)](https://github.com/shengtenghou4-star/7/actions/workflows/independent-audit.yml)
+[![External Benchmark](https://github.com/shengtenghou4-star/7/actions/workflows/external-benchmark.yml/badge.svg)](https://github.com/shengtenghou4-star/7/actions/workflows/external-benchmark.yml)
 [![Live Demo](https://img.shields.io/badge/live-demo-59d9ff)](https://shengtenghou4-star.github.io/7/)
 [![3-Minute Tour](https://img.shields.io/badge/watch-3--minute%20tour-59e3a7)](https://shengtenghou4-star.github.io/7/video.html)
+[![Public Data Proof](https://img.shields.io/badge/public%20benchmark-2.11%C3%97%20lift-ffca69)](https://shengtenghou4-star.github.io/7/benchmark.html)
 ![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12-blue)
 ![FastAPI](https://img.shields.io/badge/API-FastAPI-009688)
 ![Streamlit](https://img.shields.io/badge/UI-Streamlit-FF4B4B)
@@ -23,9 +25,9 @@ ClaimForge answers three operating questions:
 
 The repository runs without private data, paid APIs, or hidden services. Seeded synthetic claims prove the complete architecture and workflow; they do **not** prove production fraud performance.
 
-**[Open the interactive public demo →](https://shengtenghou4-star.github.io/7/)** · **[Watch the three-minute product tour →](https://shengtenghou4-star.github.io/7/video.html)**
+**[Open the interactive public demo →](https://shengtenghou4-star.github.io/7/)** · **[Watch the three-minute product tour →](https://shengtenghou4-star.github.io/7/video.html)** · **[Inspect the external benchmark →](https://shengtenghou4-star.github.io/7/benchmark.html)**
 
-The public demo is a standalone hiring and pilot proof. It exposes the product workflow, queue economics, a transparent claim-scenario simulator, and the independent audit controls without pretending that browser calculations are the trained Python model. The tour is generated from repository code with captions and an automated media-integrity gate.
+The public demo exposes the product workflow, queue economics, a transparent claim-scenario simulator, and independent audit controls. The tour is generated from repository code with captions and an automated media-integrity gate. The external benchmark adds a separately published historical insurance dataset with locked provenance and a strict future-year test.
 
 ## Five-minute proof
 
@@ -69,7 +71,24 @@ A reproducible 12,000-claim run with seed `42` produced:
 | Full-portfolio expected queue net value | $4.25M |
 | Chain-ladder indicated reserve | $2.10M |
 
-Re-estimate every metric on approved carrier data before making an operating decision.
+Re-estimate every economic metric on approved carrier data before making an operating decision.
+
+## External public-data result
+
+A locked run on the separately published historical FraudOracle / `carclaims` motor-insurance dataset used 1994–1995 for training and held out all 1996 claims for testing:
+
+| Evidence | Result |
+|---|---:|
+| Public claims | 15,420 |
+| Future-year test claims | 4,083 |
+| Extra Trees ROC-AUC | 0.757 |
+| 95% bootstrap interval | 0.732–0.783 |
+| Fraud found in top 10% queue | 45 of 213 |
+| Fraud labels captured in top 10% queue | 21.1% |
+| Review yield versus random ordering | 2.11× |
+| Review yield at top 5% capacity | 2.73× |
+
+The benchmark removes `PolicyNumber`, uses `Year` only for splitting, performs no resampling or test-set tuning, and records the public file checksum. It measures ranking and constrained review capture—not dollar savings—because the source has no reliable recovery economics. See the [public benchmark page](https://shengtenghou4-star.github.io/7/benchmark.html), [method report](docs/EXTERNAL_BENCHMARK.md), and [locked machine-readable evidence](docs/evidence/external_benchmark_results.json).
 
 ## Complete operating loop
 
@@ -101,13 +120,14 @@ A classifier is only one component. ClaimForge includes:
 - **Model integrity** — every persisted joblib bundle receives a SHA-256 sidecar that is verified before deserialization.
 - **Hybrid decisioning** — transparent rules remain visible while ML contributes measured incremental value.
 - **Temporal validation** — earlier claims train the model; later claims compare hybrid, ML-only, rules, random, and oracle strategies.
+- **External validation** — separately published public claims, locked provenance, a future-year holdout, uncertainty intervals, and fixed-capacity review metrics.
 - **Investigation economics** — rank claims by expected recovery less review cost under a hard capacity limit.
 - **Case operations** — ownership, priority, due dates, notes, validated transitions, optimistic locking, and workload metrics.
 - **Evidence governance** — conflicting writes are rejected; evidence, notes, and audit events are append-only at the database layer.
 - **Feedback governance** — only `recovered + suspected_fraud` and `cleared + legitimate` outcomes become labels.
 - **Portfolio analytics** — segment loss ratios, fraud leakage, severity inflation, frequency shock, and combined downside.
 - **Actuarial analytics** — cumulative paid triangles and chain-ladder reserve estimation.
-- **Delivery** — Streamlit product surfaces, FastAPI, CLI tools, HTML reports, Docker, CI, and commercial documentation.
+- **Delivery** — Streamlit product surfaces, FastAPI, CLI tools, HTML reports, Docker, CI, public demo, video, and commercial documentation.
 
 ## Independent Audit Agent
 
@@ -198,6 +218,7 @@ claimforge-cases note CASE_ID "Repair invoice requested." --author alice
 claimforge-cases metrics
 
 claimforge-audit --output-dir artifacts/independent_audit
+python scripts/run_external_benchmark.py --output-dir artifacts/external_benchmark
 ```
 
 ## Engineering gates
@@ -209,6 +230,7 @@ claimforge demo --rows 2500
 python scripts/smoke_test.py
 claimforge-audit --output-dir artifacts/independent_audit
 python scripts/render_demo_video.py --output-dir site/media
+python scripts/run_external_benchmark.py --output-dir artifacts/external_benchmark
 ```
 
 GitHub Actions independently verifies:
@@ -223,6 +245,7 @@ GitHub Actions independently verifies:
 - pip-audit dependency analysis;
 - adversarial runtime controls;
 - three-minute video duration, codec, frame size, captions, and poster;
+- public benchmark provenance, strict future-year split, locked metrics, and queue lift;
 - non-root Docker image construction.
 
 ## Deployment
@@ -237,17 +260,20 @@ The API and dashboard share a named persistent volume containing model artifacts
 
 ## Review paths
 
-**Hiring manager:** [Interactive Demo](https://shengtenghou4-star.github.io/7/) · [Three-Minute Tour](https://shengtenghou4-star.github.io/7/video.html) · [Recruiter One-Pager](docs/RECRUITER_ONE_PAGER.md) · [Technical Case Study](docs/CASE_STUDY.md) · [Interview Guide](docs/INTERVIEW_GUIDE.md) · [Demo Script](docs/DEMO_SCRIPT.md)
+**Hiring manager:** [Interactive Demo](https://shengtenghou4-star.github.io/7/) · [Three-Minute Tour](https://shengtenghou4-star.github.io/7/video.html) · [External Benchmark](https://shengtenghou4-star.github.io/7/benchmark.html) · [Recruiter One-Pager](docs/RECRUITER_ONE_PAGER.md) · [Technical Case Study](docs/CASE_STUDY.md) · [Interview Guide](docs/INTERVIEW_GUIDE.md) · [Demo Script](docs/DEMO_SCRIPT.md)
 
 **Pilot buyer:** [Commercial Playbook](docs/COMMERCIAL_PLAYBOOK.md) · executive report · temporal backtest · case operations console
 
-**Engineer or model reviewer:** `modeling.py` · `backtesting.py` · `casework.py` · `case_evidence.py` · `audit_agent.py` · `service.py`
+**Engineer or model reviewer:** `modeling.py` · `backtesting.py` · `casework.py` · `case_evidence.py` · `audit_agent.py` · `service.py` · [external benchmark runner](scripts/run_external_benchmark.py)
 
 ## Honest limitations
 
-- Synthetic outcomes demonstrate architecture, not carrier fraud performance.
+- Synthetic outcomes demonstrate architecture and economics, not carrier fraud performance.
+- The external benchmark is historical public data, not a modern carrier pilot or proof of cross-carrier transfer.
+- The public benchmark has no reliable recovery economics, so it supports no dollar-savings claim.
 - Real labels are delayed, selectively investigated, and influenced by the current referral policy.
 - Excluding ambiguous outcomes does not remove selective-investigation bias.
+- Protected-class, subgroup, privacy, and jurisdictional reviews remain required.
 - SHA-256 checks detect accidental or unauthorized artifact changes but do not replace signed provenance and controlled storage.
 - SQLite is appropriate for a portable demonstration, not a multi-node carrier deployment.
 - API-key and header identity are demonstration controls, not enterprise IAM or RBAC.
