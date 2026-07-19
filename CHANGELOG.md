@@ -2,6 +2,42 @@
 
 All notable changes to ClaimForge are documented here.
 
+## 0.5.0 — Independent audit and mandatory remediation
+
+### Added
+
+- separate `claimforge-independent-audit-agent` release-blocking control lane;
+- dedicated GitHub Actions workflow independent from ordinary product CI;
+- Bandit static application security scanning;
+- pip-audit dependency vulnerability scanning;
+- machine- and human-readable independent audit reports;
+- adversarial controls for fail-closed authentication, actor spoofing, evidence overwrite, SQL injection, ambiguous labels, and audit-workflow independence;
+- `claimforge-audit` command-line entry point;
+- append-only database triggers for case evidence, audit events, and investigator notes;
+- evidence integrity verification and conflicting-write errors;
+- SHA-256 model-artifact sidecars verified before joblib deserialization;
+- explicit authentication and evidence readiness in health checks;
+- audit authority, escalation, and remediation documentation.
+
+### Security remediation
+
+- protected API endpoints now fail closed when authentication is not configured;
+- unauthenticated operation requires an explicit isolated-demo override;
+- mutation actor identity now comes from `X-Actor-ID` rather than spoofable request-body fields;
+- operational schemas reject unknown fields;
+- evidence writes can no longer silently overwrite an existing snapshot;
+- ambiguous closed cases no longer enter the training-feedback export;
+- only `recovered + suspected_fraud` and `cleared + legitimate` produce adjudicated labels;
+- case-list SQL parameterization is exercised with live injection payloads;
+- container deployment requires an explicit API key.
+
+### Changed
+
+- API and package version advanced to 0.5.0;
+- README was rebuilt around audited operating evidence and honest security boundaries;
+- CI now preserves Ruff auto-fix patches, test diagnostics, model checksums, case state, and pilot artifacts;
+- security claims now distinguish portable demonstration controls from enterprise IAM, signed provenance, and durable infrastructure.
+
 ## 0.4.0 — Adjudication feedback loop
 
 ### Added
