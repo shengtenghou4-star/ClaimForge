@@ -8,6 +8,23 @@ Region = Literal["northeast", "midwest", "south", "west"]
 Channel = Literal["agent", "direct", "partner"]
 VehicleType = Literal["sedan", "suv", "truck", "luxury", "ev"]
 CoverageType = Literal["liability", "collision", "comprehensive"]
+CaseStatus = Literal[
+    "new",
+    "triaged",
+    "investigating",
+    "referred",
+    "cleared",
+    "recovered",
+    "closed",
+]
+CaseDisposition = Literal[
+    "not_set",
+    "suspected_fraud",
+    "legitimate",
+    "duplicate",
+    "insufficient_evidence",
+    "settled",
+]
 
 
 class ClaimInput(BaseModel):
@@ -81,3 +98,65 @@ class PortfolioAnalysisResponse(BaseModel):
     top_claims: list[dict[str, object]]
     segment_summary: list[dict[str, object]]
     stress_summary: list[dict[str, object]]
+
+
+class CaseFromScoreRequest(BaseModel):
+    claim_id: str = Field(min_length=1, max_length=120)
+    claim: ClaimInput
+    assignee: str | None = Field(default=None, max_length=120)
+    priority: int = Field(default=3, ge=1, le=5)
+    due_at: str | None = None
+    actor: str = Field(default="api", min_length=1, max_length=120)
+
+
+class CaseImportItem(BaseModel):
+    claim_id: str = Field(min_length=1, max_length=120)
+    fraud_probability: float = Field(ge=0, le=1)
+    claim_amount: float = Field(ge=0, le=5_000_000)
+    expected_net_value: float
+    risk_band: Literal["low", "medium", "high", "critical"]
+    reason_codes: list[dict[str, object] | str] = Field(default_factory=list)
+    assignee: str | None = Field(default=None, max_length=120)
+    priority: int = Field(default=3, ge=1, le=5)
+    due_at: str | None = None
+
+
+class CaseImportRequest(BaseModel):
+    cases: list[CaseImportItem] = Field(min_length=1, max_length=5_000)
+    actor: str = Field(default="api", min_length=1, max_length=120)
+    skip_duplicates: bool = True
+
+
+class CaseTransitionRequest(BaseModel):
+    status: CaseStatus
+    actor: str = Field(min_length=1, max_length=120)
+    assignee: str | None = Field(default=None, max_length=120)
+    disposition: CaseDisposition | None = None
+    priority: int | None = Field(default=None, ge=1, le=5)
+    due_at: str | None = None
+    note: str | None = Field(default=None, max_length=10_000)
+    expected_version: int | None = Field(default=None, ge=1)
+
+
+class CaseNoteRequest(BaseModel):
+    author: str = Field(min_length=1, max_length=120)
+    body: str = Field(min_length=1, max_length=10_000)
+
+
+class CaseResponse(BaseModel):
+    id: str
+    claim_id: str
+    status: CaseStatus
+    priority: int
+    fraud_probability: float
+    claim_amount: float
+    expected_net_value: float
+    risk_band: Literal["low", "medium", "high", "critical"]
+    reason_codes: list[dict[str, object] | str]
+    assignee: str | None
+    disposition: CaseDisposition
+    due_at: str | None
+    created_at: str
+    updated_at: str
+    version: int
+    notes: list[dict[str, object]] = Field(default_factory=list)
