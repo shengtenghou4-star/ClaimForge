@@ -84,7 +84,7 @@ A locked run on the separately published historical FraudOracle / `carclaims` mo
 | Extra Trees ROC-AUC | 0.757 |
 | 95% bootstrap interval | 0.732–0.783 |
 | Fraud found in top 10% queue | 45 of 213 |
-| Fraud amount captured in top 10% queue | 21.1% |
+| Fraud labels captured in top 10% queue | 21.1% |
 | Review yield versus random ordering | 2.11× |
 | Review yield at top 5% capacity | 2.73× |
 
