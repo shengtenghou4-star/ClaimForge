@@ -63,6 +63,14 @@ jobs:
                   "0.757",
                   "no dollar-value claim is made",
               ],
+              Path("site/validation.html"): [
+                  "Expanded external validation",
+                  "2.86×",
+                  "Five-seed AUC std",
+                  "20% missing AUC",
+                  "not a carrier pilot",
+                  "not a finding of fairness",
+              ],
           }
           for path, required in pages.items():
               text = path.read_text(encoding="utf-8")
