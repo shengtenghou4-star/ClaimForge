@@ -4,7 +4,6 @@ from typing import Any
 
 import pandas as pd
 
-
 _REASON_LIBRARY = {
     "late_report": "Claim was reported materially later than the portfolio norm.",
     "remote_body_shop": "Selected repair facility is unusually far from the claimant.",
