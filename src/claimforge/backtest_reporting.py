@@ -3,8 +3,6 @@ from __future__ import annotations
 from html import escape
 from pathlib import Path
 
-import pandas as pd
-
 from .backtesting import TemporalBacktestResult
 
 
