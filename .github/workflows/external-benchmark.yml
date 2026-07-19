@@ -6,12 +6,16 @@ on:
     paths:
       - "scripts/run_external_benchmark.py"
       - "docs/EXTERNAL_BENCHMARK.md"
+      - "docs/evidence/external_benchmark_results.json"
+      - "site/benchmark.html"
       - ".github/workflows/external-benchmark.yml"
       - "pyproject.toml"
   pull_request:
     paths:
       - "scripts/run_external_benchmark.py"
       - "docs/EXTERNAL_BENCHMARK.md"
+      - "docs/evidence/external_benchmark_results.json"
+      - "site/benchmark.html"
       - ".github/workflows/external-benchmark.yml"
       - "pyproject.toml"
   workflow_dispatch:
@@ -37,37 +41,66 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -e ".[dev]"
+          mkdir -p artifacts/external_benchmark
+          python -m pip freeze > artifacts/external_benchmark/environment.txt
       - name: Run future-year external benchmark
         run: |
           python scripts/run_external_benchmark.py \
             --output-dir artifacts/external_benchmark \
             --bootstrap-repetitions 300 \
             --minimum-auc 0.60
-      - name: Validate provenance and decision metrics
+      - name: Validate provenance, locked results, and decision metrics
         shell: bash
         run: |
           python - <<'PY'
           import json
           from pathlib import Path
 
-          path = Path("artifacts/external_benchmark/benchmark_results.json")
-          results = json.loads(path.read_text(encoding="utf-8"))
-          assert results["dataset"]["rows"] == 15420
-          assert results["dataset"]["columns"] == 33
-          assert results["dataset"]["fraud_rows"] == 923
-          assert results["provenance"]["license_name"]
-          assert len(results["provenance"]["sha256"]) == 64
-          assert results["split"]["test_year"] == max(results["split"]["train_years"]) + 1
-          assert results["method"]["test_set_tuning"] is False
-          assert results["method"]["resampling"] is False
-          for model in results["models"].values():
-              assert 0.0 <= model["roc_auc"] <= 1.0
-              assert 0.0 <= model["average_precision"] <= 1.0
-              top_ten = next(item for item in model["capacity_metrics"] if item["fraction"] == 0.10)
-              assert top_ten["capacity"] > 0
-              assert top_ten["fraud_found"] > 0
-              assert top_ten["lift_vs_random"] > 1.0
-          print("Validated public-data provenance, future-year holdout, and queue metrics")
+          generated = json.loads(
+              Path("artifacts/external_benchmark/benchmark_results.json").read_text(encoding="utf-8")
+          )
+          locked = json.loads(
+              Path("docs/evidence/external_benchmark_results.json").read_text(encoding="utf-8")
+          )
+
+          expected_sha256 = "8b6aa59764ef4f8b058598d3e8f325ef3623f52f4b1cd4ef946baebb5ccfa9a6"
+          expected_md5 = "b8e601d515792e8fa1b8780b932ce433"
+          assert generated["dataset"]["rows"] == locked["dataset"]["rows"] == 15420
+          assert generated["dataset"]["columns"] == locked["dataset"]["columns"] == 33
+          assert generated["dataset"]["fraud_rows"] == locked["dataset"]["fraud_rows"] == 923
+          assert generated["provenance"]["license_name"] == locked["provenance"]["license_name"] == "CC BY 4.0"
+          assert generated["provenance"]["sha256"] == locked["provenance"]["sha256"] == expected_sha256
+          assert generated["provenance"]["declared_md5"] == locked["provenance"]["declared_md5"] == expected_md5
+          assert generated["split"] == locked["split"]
+          assert generated["split"]["test_year"] == max(generated["split"]["train_years"]) + 1
+          assert generated["method"]["test_set_tuning"] is False
+          assert generated["method"]["resampling"] is False
+
+          for model_name, model in generated["models"].items():
+              locked_model = locked["models"][model_name]
+              assert abs(model["roc_auc"] - locked_model["roc_auc"]) < 1e-9
+              assert abs(model["average_precision"] - locked_model["average_precision"]) < 1e-9
+              assert abs(model["brier_score"] - locked_model["brier_score"]) < 1e-9
+              generated_top_ten = next(
+                  item for item in model["capacity_metrics"] if item["fraction"] == 0.10
+              )
+              locked_top_ten = next(
+                  item for item in locked_model["capacity_metrics"] if item["fraction"] == 0.10
+              )
+              assert generated_top_ten["capacity"] == locked_top_ten["capacity"]
+              assert generated_top_ten["fraud_found"] == locked_top_ten["fraud_found"]
+              assert abs(
+                  generated_top_ten["lift_vs_random"] - locked_top_ten["lift_vs_random"]
+              ) < 1e-9
+
+          challenger = generated["models"]["extra_trees"]
+          challenger_top_ten = next(
+              item for item in challenger["capacity_metrics"] if item["fraction"] == 0.10
+          )
+          assert challenger["roc_auc"] >= 0.74
+          assert challenger_top_ten["lift_vs_random"] >= 1.90
+          assert challenger_top_ten["fraud_found"] == 45
+          print("Validated locked public-data provenance and future-year decision metrics")
           PY
       - name: Upload external benchmark evidence
         uses: actions/upload-artifact@v4
@@ -77,4 +110,5 @@ jobs:
             artifacts/external_benchmark/benchmark_results.json
             artifacts/external_benchmark/benchmark_report.md
             artifacts/external_benchmark/holdout_predictions.csv
+            artifacts/external_benchmark/environment.txt
           retention-days: 90
