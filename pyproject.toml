@@ -84,6 +84,7 @@ known-first-party = [
   "claimforge",
   "render_demo_video",
   "run_external_benchmark",
+  "run_external_vehicle_claims",
   "run_paper_experiments",
   "run_paper_followup",
 ]
