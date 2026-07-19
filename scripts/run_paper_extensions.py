@@ -2,8 +2,9 @@ from __future__ import annotations
 
 import argparse
 import json
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -185,7 +186,6 @@ def run_extensions(output_dir: Path, config_path: Path) -> dict[str, Any]:
 
     dataset_path, _ = resolve_dataset(None, output_dir / "cache" / "fraud_oracle")
     frame, target_column, year_column = load_and_validate(dataset_path)
-    target = frame[target_column].to_numpy(dtype=int)
 
     tables = output_dir / "tables"
     tables.mkdir(parents=True, exist_ok=True)
@@ -333,7 +333,7 @@ def run_extensions(output_dir: Path, config_path: Path) -> dict[str, Any]:
         f"- Primary model selected before confirmation: **{primary_model}**",
         f"- Broad-minus-strict ROC-AUC difference: **{observed_auc_delta:+.4f}**",
         f"- Broad-minus-strict average-precision difference: **{observed_ap_delta:+.4f}**",
-        f"- Fault remains excluded from the primary analysis because its stabilization time is undocumented.",
+        "- Fault remains excluded from the primary analysis because its stabilization time is undocumented.",
         f"- Paired bootstrap repetitions: **{repetitions:,}**",
         f"- Permutation-null repetitions: **{permutations:,}**",
         "",
