@@ -45,6 +45,39 @@
         "top_10_lift_vs_random": 2.1142294946147473
       }
     ],
+    "final_holdout_baselines": {
+      "test_rows": 4083,
+      "positive_rows": 213,
+      "prevalence": 0.05216752412441832,
+      "top_10_capacity": 408,
+      "random_expectation": {
+        "roc_auc": 0.5,
+        "average_precision": 0.05216752412441832,
+        "expected_positives_found": 21.3,
+        "positive_capture": 0.1,
+        "lift_vs_random": 1.0
+      },
+      "balanced_logistic": {
+        "roc_auc": 0.738838543751744,
+        "average_precision": 0.09588521633412644,
+        "positives_found": 30,
+        "positive_capture": 0.14084507042253522,
+        "lift_vs_random": 1.4094863297431648
+      },
+      "extra_trees": {
+        "roc_auc": 0.7566874112894422,
+        "average_precision": 0.11748649856816105,
+        "positives_found": 45,
+        "positive_capture": 0.2112676056338028,
+        "lift_vs_random": 2.1142294946147473
+      },
+      "perfect_ordering_upper_bound": {
+        "positives_found": 213,
+        "positive_capture": 1.0,
+        "lift": 10.0
+      },
+      "interpretation": "Useful historical ranking signal; not a state-of-the-art or modern-carrier claim."
+    },
     "five_seed_stability": {
       "seeds": [11, 23, 42, 71, 101],
       "roc_auc_mean": 0.756627482379202,
@@ -67,6 +100,7 @@
       "train_rows": 5822,
       "test_rows": 4000,
       "features": 85,
+      "positive_test_rows": 238,
       "doi": "10.24432/C5630S",
       "license": "CC BY 4.0",
       "archive_sha256": "f5b5b1be439e0d8a058628d5a06e2851300dfa5be5fae968403907fb2e770720",
@@ -80,7 +114,11 @@
       "top_10_capacity": 400,
       "top_10_positives_found": 68,
       "top_10_positive_capture": 0.2857142857142857,
-      "top_10_lift_vs_random": 2.8571428571428577
+      "top_10_lift_vs_random": 2.8571428571428577,
+      "top_20_capacity": 800,
+      "top_20_positives_found": 120,
+      "top_20_positive_capture": 0.5042016806722689,
+      "top_20_lift_vs_random": 2.5210084033613445
     },
     "calibration_champion": {
       "model": "extra_trees",
@@ -89,10 +127,23 @@
       "brier_score": 0.07534880503268164,
       "expected_calibration_error_10_bins": 0.06681923336165216
     },
-    "scope": "Real insurance marketing benchmark; validates ranking discipline across an independent insurance domain, not fraud detection."
+    "official_challenge_comparison": {
+      "selection_capacity": 800,
+      "random_reported": 42,
+      "knn_benchmark": 94,
+      "naive_bayes_benchmark": 102,
+      "neural_network_benchmark": 105,
+      "linear_benchmark": 118,
+      "claimforge_balanced_logistic": 120,
+      "competition_winner": 121,
+      "source": "CoIL Challenge 2000 Tasks and Results: Predicting and Explaining Caravan Policy Ownership",
+      "comparability": "Same official 4000-row holdout and 800-customer scoring capacity; policy ownership, not fraud."
+    },
+    "scope": "Real insurance marketing benchmark; validates ranking discipline across an independent insurance task, not fraud detection."
   },
   "limitations": [
-    "Historical public data is not a modern carrier pilot.",
+    "Historical 1994-1996 fraud data is not a modern carrier pilot or current fraud benchmark.",
+    "COIL 2000 is a policy-ownership task, not fraud detection.",
     "Subgroup diagnostics are not fairness or legal certification.",
     "Simulated missingness does not reproduce every production data failure.",
     "No dollar-value claim is supported without approved claim amounts, investigation costs, recoveries, and delayed outcomes."
