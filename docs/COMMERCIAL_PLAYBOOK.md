@@ -1,166 +1,175 @@
 # Commercial Playbook
 
-This document turns ClaimForge from a portfolio repository into a clearly scoped analytics pilot that can be discussed with insurers, third-party administrators, broker analytics teams, consulting firms, and claims-technology vendors.
+ClaimForge is a production-oriented prototype that can support a tightly scoped carrier analytics pilot. Public evidence demonstrates workflow quality, historical ranking signal, and cross-task portability. It does **not** establish carrier ROI, modern fraud lift, or production approval.
 
-## Ideal buyer
+## Ideal pilot sponsor
 
-The strongest initial buyer is a claims or special-investigations leader who has:
+The strongest sponsor is a claims or special-investigations leader who has:
 
-- a historical claims table;
-- some confirmed fraud or investigation outcomes;
-- more incoming referrals than the team can review;
-- uncertainty about the economic value of the current referral rules;
-- no desire to fund a large platform replacement before proving value.
+- de-identified historical claim records;
+- referral, investigation, disposition, payment, and recovery timestamps;
+- mature confirmed, cleared, suspected, and unresolved outcomes;
+- more referrals than the team can review;
+- uncertainty about the value of current rules;
+- willingness to define success before reviewing challenger results.
 
-Other useful stakeholders include the chief claims officer, head of analytics, actuarial pricing or reserving teams, internal audit, and model risk management.
+Other stakeholders include claims operations, analytics, actuarial, privacy, security, legal, model risk, and internal audit.
 
-## Problem statement
+## Defensible opening statement
 
-A concise buyer-facing statement:
+> ClaimForge is an investigation-prioritization prototype. Public historical data shows reproducible ranking signal, but your data must determine whether it transfers. A pilot would compare your current rules, transparent baselines, and the challenger under the same staffing constraint while measuring actual costs, recoveries, delayed outcomes, and segment behavior.
 
-> Your team is spending scarce investigator hours on claims selected by static rules, inconsistent judgment, or a model whose economic impact is unclear. ClaimForge measures the value of each review, ranks the queue under your staffing constraint, and produces an auditable operating recommendation.
+Do not lead with synthetic dollar outputs or imply that the public 2.11× lift will reproduce at another insurer.
 
-## Four-week proof-of-value pilot
+## Four-week shadow-pilot design
 
-### Week 1 — Data contract and baseline
+### Week 1 — Contract, chronology, and baseline
 
 Deliverables:
 
-- de-identified data dictionary;
-- automated quality report;
-- baseline fraud referral and recovery economics;
-- agreed success metrics;
-- documented assumptions for review cost, recovery rate, and capacity.
+- approved data dictionary and feature-availability timestamps;
+- privacy and security handling plan;
+- quality and label-maturity report;
+- current-rule referral baseline;
+- actual investigation-cost and recovery definitions;
+- fixed capacity and pre-registered success metrics.
 
 ### Week 2 — Modeling and validation
 
 Deliverables:
 
-- time-aware train/validation design where dates permit;
-- baseline and nonlinear challenger models;
-- lift, calibration, recall, precision, and amount-capture analysis;
-- threshold economics;
-- reason-code review with claims experts.
+- chronological train/validation/test design where dates permit;
+- random-ordering, current-rules, balanced-logistic, and nonlinear challengers;
+- ROC-AUC, PR-AUC, calibration, fixed-capacity capture, amount capture, and uncertainty;
+- segment and missingness diagnostics;
+- reason-code review with claims experts;
+- explicit record of every model selection decision.
 
-### Week 3 — Operating design
-
-Deliverables:
-
-- capacity frontier;
-- prioritized investigation queue;
-- segment analysis;
-- stress scenarios;
-- proposed human-in-the-loop workflow;
-- model and data governance manifest.
-
-### Week 4 — Handoff and decision
+### Week 3 — Shadow operations
 
 Deliverables:
 
-- executive report;
-- reproducible code package;
+- frozen challenger scores produced without changing claim outcomes;
+- capacity-constrained queue compared with current referrals;
+- assignment and evidence workflow design;
+- review of false positives, false negatives, and high-severity disagreements;
+- monitoring plan for drift, saturation, delayed labels, and selective investigation.
+
+### Week 4 — Decision and handoff
+
+Deliverables:
+
+- executive evidence report;
+- reproducible code and environment;
+- model and data manifests;
 - API or batch-scoring prototype;
-- dashboard walkthrough;
-- deployment and monitoring plan;
-- recommendation to stop, extend, or productionize.
+- privacy, security, model-risk, and human-review gaps;
+- recommendation to stop, extend, redesign, or proceed to a governed live test.
 
 ## Success metrics
 
-Choose metrics before model development:
+Agree on metrics before final model evaluation:
 
-- fraud recall within a fixed review capacity;
-- fraudulent claim amount captured;
-- net recovery after investigation cost;
-- reduction in low-value referrals;
+- fraud labels captured within fixed review capacity;
+- fraudulent or recoverable amount captured;
+- net recovery after loaded investigation cost;
+- reduction in low-value referrals at constant capacity;
 - investigator hours reallocated;
-- score calibration;
-- stability across time and portfolio segments;
-- percentage of decisions with usable reason codes.
+- probability calibration when economics use probabilities;
+- performance stability across time and operational segments;
+- unresolved-label and feedback-maturity rates;
+- override and disagreement analysis;
+- percentage of decisions with useful human-review reasons.
 
-Avoid presenting raw accuracy as the primary success metric.
+Raw accuracy is not a primary metric.
 
-## Illustrative commercial packaging
+## Evidence hierarchy
 
-The ranges below are positioning examples, not promises of market price.
-
-| Offer | Scope | Illustrative price |
-|---|---|---:|
-| Diagnostic sprint | Data quality, baseline economics, one validation readout | $2,500–$5,000 |
-| Proof-of-value pilot | Four-week workflow above, dashboard, report, reproducible package | $7,500–$20,000 |
-| Production hardening | Security, integration, monitoring, registry, deployment, documentation | Custom |
-| Ongoing analytics support | Monthly monitoring, retraining review, reporting, experiments | Retainer |
-
-A first independent engagement should generally be narrow, fixed-scope, and tied to a decision. Do not sell an indefinite “AI transformation.”
+| Evidence | Appropriate use | Inappropriate use |
+|---|---|---|
+| Synthetic operating run | Demonstrate product mechanics and sensitivity controls | Predict carrier savings |
+| FraudOracle 1994–1996 | Demonstrate historical chronological ranking signal | Claim modern transfer |
+| COIL 2000, 120 of 238 at top 800 | Demonstrate cross-task ranking quality | Claim fraud validation |
+| Automated control lane | Demonstrate tested release controls | Claim third-party assurance |
+| Carrier shadow pilot | Estimate local ranking, workflow, and economic value | Claim causal live impact without a governed rollout |
+| Phased or randomized live test | Measure incremental operating impact | Skip legal, security, or model-risk approval |
 
 ## Discovery questions
 
 1. How are claims referred today?
-2. What percentage of referrals are investigated?
-3. What is the approximate loaded cost of an investigation?
-4. How is recovery recorded?
-5. Which outcomes are confirmed, suspected, or unresolved?
-6. How delayed are fraud labels?
-7. Are rejected or uninvestigated claims missing outcomes?
-8. What is the daily or weekly review capacity?
-9. Which claim decisions require explanation or approval?
-10. What result would justify a production pilot?
+2. Which facts are available at the exact referral moment?
+3. What fraction of referrals receive investigation?
+4. What is the loaded cost of an investigation?
+5. How are recovery, avoidance, and non-recovery recorded?
+6. Which outcomes are confirmed, suspected, cleared, or unresolved?
+7. How delayed are outcomes and payment development?
+8. Are uninvestigated claims missing outcomes?
+9. What is daily or weekly review capacity?
+10. Which segments or decisions require enhanced review?
+11. What result would justify a controlled live test?
+12. Who owns privacy, security, legal, actuarial, claims, and model-risk approval?
 
-## Data request
+## Minimum data request
 
-Minimum useful fields:
-
-- claim identifier and event dates;
-- claim amount, estimate, payment, limit, deductible, premium;
+- claim and policy identifiers, tokenized where possible;
+- loss, report, referral, investigation, disposition, payment, and recovery dates;
+- claim amount, estimate, paid/incurred amount, limit, deductible, and premium;
 - policy tenure and prior claims;
-- channel, product, geography, vehicle or asset attributes;
-- reporting and investigation timestamps;
-- referral source;
-- investigation outcome;
-- confirmed fraud amount and recovery amount where available.
+- channel, product, geography, asset attributes, and corroboration fields;
+- current referral rules and source;
+- investigation status and outcome;
+- confirmed fraud amount and recovery amount;
+- investigator time or cost estimates;
+- data lineage and field-availability definitions.
 
-Sensitive identity fields should be removed or tokenized unless they are essential to an approved entity-resolution use case.
+Sensitive identity fields should be removed or tokenized unless an approved entity-resolution use case requires them.
 
-## Sales demo flow
+## Demo flow for a prospective sponsor
 
-1. Open the command center and show that the product runs without external services.
-2. Explain the review-cost and missed-fraud tradeoff.
-3. Change investigation capacity and show the value frontier.
-4. Open the top queue and inspect reason codes.
-5. Show lift, calibration, and threshold economics.
-6. Download the executive report.
-7. End with the pilot data request and success criteria.
+1. State the evidence boundary before showing metrics.
+2. Show the full claim-to-case workflow.
+3. Change capacity, review cost, and recovery assumptions.
+4. Explain that public dollar outputs are sensitivity analysis.
+5. Show historical fraud baselines: random, logistic, Extra Trees, and upper bound.
+6. Show COIL 2000 only as cross-task context.
+7. Show automated controls and explicitly distinguish them from external assurance.
+8. End on the carrier data contract, success metrics, and shadow-pilot design.
 
 ## Objection handling
 
 ### “We already have rules.”
 
-Good. Rules become the baseline. The pilot measures whether a ranked score creates incremental value at the same staffing level.
+Good. Current rules should be a frozen baseline. The pilot tests whether a challenger improves fixed-capacity outcomes without hiding additional staffing or changed label windows.
 
 ### “The data is messy.”
 
-The first deliverable is a quality gate and data contract. A failed data gate is a useful result because it identifies what must be fixed before model risk is introduced.
+A failed data gate is a legitimate result. It identifies what must be fixed before model risk and economic claims are introduced.
 
 ### “Fraud labels are biased.”
 
-They usually are. Selective investigation and delayed outcomes must be documented, and the pilot should include sensitivity analysis rather than treating labels as perfect truth.
+They usually are. Document selective investigation, define maturity windows, compare investigated and uninvestigated populations, and preserve a small randomized review sample where operationally and legally appropriate.
 
 ### “We cannot automate claim denials.”
 
-ClaimForge is designed for prioritization and human review. Automatic denial is explicitly outside the intended use.
+ClaimForge is designed for prioritization and qualified human review. Automatic denial, cancellation, adverse pricing, or criminal accusation is outside intended use.
 
 ### “Why not buy a large vendor platform?”
 
-A short proof of value can test economics, data readiness, and workflow design before a large commitment. It can also help evaluate vendor claims using the carrier’s own success metrics.
+A narrow pilot can test data readiness, local baselines, workflow design, and evidence standards before a large commitment. It can also improve vendor evaluation.
 
-## Handoff checklist
+### “Your public data is old.”
 
-A sellable pilot is complete when another qualified analyst can:
+Correct. The 1994–1996 result demonstrates method discipline, not modern transfer. That limitation is precisely why the first pilot stage is a local chronological benchmark against current rules.
 
-- install the package;
-- reproduce the training run;
-- regenerate the report;
-- call the API;
-- inspect the model manifest;
-- change economic assumptions;
-- understand limitations;
-- identify the next production work.
+## Completion criteria
+
+A pilot is complete when another qualified analyst or reviewer can:
+
+- reproduce the exact split and model run;
+- inspect data and model manifests;
+- verify feature availability and label maturity;
+- compare current rules and challengers at fixed capacity;
+- change economic assumptions without changing recorded facts;
+- trace scores into cases and outcomes;
+- understand security, privacy, fairness, and evidence limitations;
+- identify the next governed decision.
