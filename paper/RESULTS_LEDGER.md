@@ -4,17 +4,17 @@ This ledger separates machine-verified results from provisional interpretations.
 
 ## Current central finding
 
-The strongest apparent FraudOracle performance depends heavily on the timing-uncertain `Fault` field. Under the conservative intake-only boundary, discrimination is moderate. The same approximate discrimination level reproduces on a separately structured fraud-target demonstration dataset, while fixed-budget ranking remains operationally useful.
+The strongest apparent fraud-ranking results in the evaluated benchmarks can depend more on **when a field becomes available** or **how a dataset was generated** than on the choice of machine-learning algorithm. Under conservative intake-only boundaries, discrimination is moderate and reproducible across two differently structured fraud-target datasets. A separate synthetic benchmark initially appears much stronger but collapses to random performance after generator-specific sentinel artifacts are removed.
 
-The emerging contribution is therefore **timing-aware, budget-constrained evaluation under shift**, not a claim of state-of-the-art fraud classification.
+The emerging contribution is therefore **timing-aware, artifact-audited, budget-constrained evaluation under shift**, not a claim of state-of-the-art fraud classification.
 
 ## Evidence hierarchy
 
 1. **Primary historical confirmation:** FraudOracle, train 1994–1995, test 1996, strict intake-only features, model selected using 1994→1995 average precision.
 2. **Prespecified-after-audit external fraud-target replication:** Minitab demonstration data, train/selection in 2023, test in 2024, strict intake-only features.
 3. **Exploratory timing and uncertainty analysis:** suspect-field ablations, half-year rolling windows, paired bootstrap comparisons, prospective calibration, and subgroup intervals.
-4. **Secondary cross-task evidence:** COIL 2000 policy-ownership ranking.
-5. **Synthetic cross-dataset evidence:** Vehicle Claims repair/auditing benchmark.
+4. **Negative benchmark-audit evidence:** frozen Vehicle Claims replication followed by a disclosed post-hoc sentinel audit demonstrating generator-artifact dependence.
+5. **Secondary cross-task evidence:** COIL 2000 policy-ownership ranking.
 6. **Economic evidence:** illustrative or semi-synthetic sensitivity analysis only.
 
 ## Verified FraudOracle confirmation results
@@ -114,6 +114,42 @@ Out-of-time sigmoid calibration preserved ranking while improving:
 
 Isotonic calibration achieved lower apparent ECE but slightly degraded ranking, consistent with stepwise ties and transfer instability.
 
+## Negative result: synthetic benchmark artifact collapse
+
+Source: successful frozen `External Vehicle Claims Replication`, followed by the separately executed and explicitly post-hoc `artifact_audit` lane.
+
+### Frozen full-benchmark result
+
+The published synthetic automotive-repair dataset initially appeared to provide strong cross-dataset support:
+
+| Model | ROC-AUC | Average precision | Top-1% lift | Top-10% lift |
+|---|---:|---:|---:|---:|
+| Logistic regression | 0.6136 | 0.3858 | 7.681× | 2.897× |
+| XGBoost | 0.6265 | 0.4008 | 7.681× | 3.022× |
+| LightGBM | 0.6196 | 0.3981 | 7.681× | 2.982× |
+
+Every claim selected in the top 1% by all three models was one of the generator-specific sentinel rows.
+
+### Sentinel audit
+
+The audit identified 496 test rows carrying impossible or conspicuous generator values, including a 999-litre engine, wooden body type, negative mileage, zero doors, at least 10 seats, hydrogen fuel, hybrid gearbox, and the color `gelb`. All 496 sentinel rows were positive labels, yielding a 100% event rate.
+
+After removing these rows, the apparent signal disappeared:
+
+| Model | Cleaned ROC-AUC | Cleaned average precision | Cleaned Top-10% lift |
+|---|---:|---:|---:|
+| Logistic regression | 0.4944 | 0.1001 | 0.958× |
+| XGBoost | 0.5032 | 0.1019 | 0.985× |
+| LightGBM | 0.4940 | 0.0991 | 0.985× |
+
+The cleaned subset has 14,858 rows, 1,503 positives, and prevalence 10.12%. The cleaned metrics are diagnostic rather than a new confirmation estimate because the filter was designed post hoc and changes the target population. Nevertheless, the contrast proves that the frozen benchmark result is almost entirely generator-artifact dependent.
+
+### Interpretation
+
+This benchmark cannot support positive claims of fraud-ranking transfer. Its scientific value is the negative finding: an immutable external test can still be misleading when labels are deterministically encoded by synthetic data-generation sentinels. Dataset artifact auditing must therefore precede any claim of domain robustness.
+
+The near-perfect post-repair upper-bound result (ROC-AUC 0.999993) is also invalid for pre-investigation triage and illustrates the same timing-boundary problem from another direction.
+
 ## Budget-sensitive versus amount-aware decisions
 
 The evidence supports a trade-off, not universal dominance.
@@ -130,9 +166,10 @@ The likely final terminology is **budget-constrained** or **budget-sensitive** r
 
 1. A reproducible demonstration that feature-availability assumptions can dominate reported fraud-model performance.
 2. Conservative intake-only discrimination of roughly 0.64 ROC-AUC reproduced across two differently structured fraud-target datasets, with useful but capacity-dependent lift.
-3. Evidence that temporal probability calibration is a separate requirement from ranking quality; sigmoid recalibration can materially improve probability reliability without changing queue order.
-4. Explicit separation of three objectives that are often conflated: discrimination, fraud-count yield, and amount-weighted economic value.
-5. A complete auditable evaluation protocol covering temporal splits, fixed budgets, uncertainty, missingness, drift, calibration, subgroup diagnostics, and evidence boundaries.
+3. A frozen external replication showing that spectacular fixed-budget lift can vanish after generator-sentinel auditing, despite an otherwise valid chronological test design.
+4. Evidence that temporal probability calibration is a separate requirement from ranking quality; sigmoid recalibration can materially improve probability reliability without changing queue order.
+5. Explicit separation of three objectives that are often conflated: discrimination, fraud-count yield, and amount-weighted economic value.
+6. A complete auditable evaluation protocol covering temporal splits, fixed budgets, uncertainty, missingness, drift, calibration, subgroup diagnostics, feature timing, and dataset-artifact checks.
 
 ## Claims currently prohibited
 
@@ -143,12 +180,18 @@ The likely final terminology is **budget-constrained** or **budget-sensitive** r
 - `Fault` as a valid intake feature without additional provenance;
 - COIL 2000 as external fraud validation;
 - Minitab as real-carrier validation;
+- Vehicle Claims as positive transfer evidence after the sentinel audit;
+- cleaned Vehicle Claims metrics as an untouched confirmation estimate;
 - superiority of XGBoost over every baseline without paired uncertainty support.
 
 ## Provisional title direction
 
 The current evidence better supports:
 
-> **Timing-Aware and Budget-Constrained Fraud Investigation Triage under Temporal Shift, Missing Data, and External Dataset Shift**
+> **Timing-Aware and Artifact-Audited Fraud Investigation Triage under Temporal Shift, Missing Data, and Budget Constraints**
+
+A less method-focused alternative is:
+
+> **When Fraud Models Look Better Than They Are: Feature Timing, Benchmark Artifacts, and Budget-Constrained Investigation Triage**
 
 The original `cost-sensitive` title remains available only if the final manuscript states clearly that monetary analyses are illustrative and separates value capture from fraud-count yield.
