@@ -1,0 +1,142 @@
+\documentclass[10pt,twocolumn]{article}
+\usepackage[margin=0.72in]{geometry}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{microtype}
+\usepackage{url}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{multirow}
+\usepackage{siunitx}
+\usepackage{balance}
+\usepackage[numbers,sort&compress]{natbib}
+
+\title{Timing-Aware and Artifact-Audited Fraud Investigation Triage\\under Temporal Shift and Budget Constraints}
+\author{Shengteng Hou\\Independent Researcher}
+\date{}
+
+\newcommand{\topk}{\operatorname{TopK}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Insurance-fraud models are often evaluated as static classifiers even though operational use is a time-indexed, capacity-constrained investigation problem. Reported performance can be inflated when the prediction-time availability of features is unclear or when benchmark construction leaves deterministic artifacts. We present a reproducible evaluation protocol that separates model selection from future-period confirmation, freezes decision-time feature sets, reports fixed-budget queue yield and probability calibration, and audits missingness, distribution shift, subgroup behavior, and dataset-generation artifacts. On the historical FraudOracle motor-claims benchmark, a model selected on 1995 and confirmed on 1996 achieved a strict intake-only ROC-AUC of 0.640 (95\% bootstrap CI 0.607--0.672), average precision of 0.102, and 1.55$\times$ lift in the top 10\% investigation queue. Adding the timing-uncertain \texttt{Fault} field increased ROC-AUC by 0.130 (paired 95\% CI 0.116--0.144) and top-decile lift by 0.61$\times$, demonstrating that feature-timing assumptions can dominate algorithm choice. A prespecified external fraud-target replication yielded similar discrimination (ROC-AUC 0.645) and 1.86$\times$ top-decile lift. Conversely, a frozen synthetic external benchmark initially produced approximately 3$\times$ top-decile lift, but performance collapsed to random after generator-specific sentinel rows were removed. Prospective Platt calibration reduced the FraudOracle Brier score from 0.139 to 0.049 without changing ranking. These results support moderate, budget-dependent triage value while showing that chronological splitting alone is insufficient: credible fraud-model evidence also requires prediction-time feature governance and benchmark-artifact auditing.
+\end{abstract}
+
+\noindent\textbf{Keywords:} insurance fraud; investigation triage; temporal shift; dataset artifacts; cost-sensitive learning; calibration; selective labels
+
+\section{Introduction}
+Fraud detection in insurance is not merely a binary classification task. Investigation teams can review only a limited share of incoming claims, labels are produced by historical review policies, and the information available when a claim is first prioritized may differ from the information stored after adjudication. Consequently, a model can exhibit strong retrospective discrimination while providing weak or invalid prospective decision support.
+
+Recent insurance-fraud research has advanced temporal feature learning, online adaptation, network methods, and operational precision-at-$k$ evaluation \citep{shi2023cost,zhang2024pocl,tumminello2023network,debener2023detecting}. Yet three evaluation risks are often studied separately. First, a chronological train--test split does not prevent leakage from features that become available only after the intended decision time. Second, selecting a model after comparing candidates on the final future holdout converts the holdout into a development set. Third, synthetic or repeatedly reused public benchmarks may contain shortcut signatures that generate impressive but non-transferable results.
+
+This paper studies robust fraud-investigation triage rather than proposing a new high-capacity architecture. We ask:
+\begin{enumerate}[leftmargin=*,nosep]
+  \item How stable is intake-time fraud ranking under temporal shift and missing data?
+  \item How much do timing-uncertain fields alter apparent performance?
+  \item Does a fixed-budget ranking protocol transfer to independent insurance datasets, and can benchmark artifacts invalidate apparently positive external results?
+  \item How should discrimination, queue yield, calibration, and illustrative economic value be separated?
+\end{enumerate}
+
+Our contributions are:
+\begin{itemize}[leftmargin=*]
+  \item a one-command, environment-locked protocol that separates temporal model selection from confirmation and records immutable dataset hashes;
+  \item a prediction-time feature manifest with strict, broader, and invalid upper-bound feature sets;
+  \item paired uncertainty estimates for discrimination and fixed-budget lift, plus repeated missingness, noise, feature-shift, class-shift, calibration, and subgroup diagnostics;
+  \item two moderate positive fraud-target evaluations and a negative external benchmark audit in which deterministic generator sentinels explain nearly all apparent signal;
+  \item an explicit distinction between fraud-count yield and amount-aware, semi-synthetic value sensitivity.
+\end{itemize}
+
+\section{Related Work}
+\subsection{Insurance fraud detection}
+Cost-sensitive temporal learning has been developed for medical-insurance fraud \citep{shi2023cost}, while online contrastive learning addresses evolving patterns and catastrophic forgetting \citep{zhang2024pocl}. Proprietary-data studies emphasize field validation, precision at limited review capacity, and operational efficiency \citep{debener2023detecting,banulescu2024practical}. Network approaches exploit relationships unavailable in claim-level tables \citep{tumminello2023network}, and unsupervised methods address scarce labels \citep{gomes2021unsupervised}.
+
+\subsection{Temporal shift and prospective validity}
+Temporal model assessment requires more than random cross-validation. Rolling-window model comparison has been formalized under temporal distribution shift \citep{han2024temporal}; large-scale health-insurance analyses show that shift can be concentrated in subpopulations \citep{ji2023temporal}. Prospective performance gaps may arise from infrastructure and data-access changes rather than population change alone \citep{otles2021performance}. These findings motivate our separation of chronological shift from feature-availability and data-generation effects.
+
+\subsection{Selective labels and constrained decisions}
+Fraud outcomes are selectively observed because claims receiving scrutiny are more likely to obtain reliable labels. Decision-making under selective labels balances information acquisition and utility \citep{wei2021selective}; recent work models biased censorship and multiple historical decision-makers \citep{chang2024biased,chen2025selective}. We cannot identify these mechanisms in the public datasets, so we treat selective labeling as a limitation rather than claiming unbiased population risk.
+
+\section{Problem Formulation}
+At time $t$, a portfolio contains claims $i=1,\ldots,n_t$ with outcome $y_i\in\{0,1\}$ and features $x_i^{(\tau)}$ available at decision time $\tau$. A model produces score $s_i=f(x_i^{(\tau)})$. With review budget $k$, the investigation queue is
+\begin{equation}
+Q_k(s)=\topk_i\,s_i.
+\end{equation}
+The queue precision, capture, and lift are
+\begin{align}
+\mathrm{Precision@}k &= \frac{\sum_{i\in Q_k} y_i}{k},\\
+\mathrm{Capture@}k &= \frac{\sum_{i\in Q_k}y_i}{\sum_i y_i},\\
+\mathrm{Lift@}k &= \frac{\mathrm{Precision@}k}{\bar y}.
+\end{align}
+These metrics answer a different question from ROC-AUC or average precision: they measure yield at an operational capacity.
+
+For illustrative amount-aware analysis, let $a_i$ be a claim amount, $r$ a recovery fraction, and $c$ a review cost. The expected net value score is
+\begin{equation}
+v_i=s_i a_i r-c.
+\end{equation}
+Because reliable amounts and recoveries are absent from FraudOracle, all monetary results are labeled semi-synthetic and are not interpreted as realized savings.
+
+\section{Data and Evidence Boundaries}
+\subsection{FraudOracle historical motor claims}
+The primary benchmark contains 15,420 claims, 923 positive labels, and years 1994--1996. \texttt{PolicyNumber} is excluded as an identifier and \texttt{Year} is used only for splitting. The primary strict feature set also excludes \texttt{RepNumber}, \texttt{NumberOfSuppliments}, and \texttt{Fault}. The first two are operational or post-intake fields. Public documentation describes \texttt{Fault} as the responsible party but does not establish when it becomes stable relative to investigation referral.
+
+\subsection{Minitab fraud-target replication}
+The second fraud-target dataset contains 12,002 demonstration records spanning 2023--2024. Its provider, original carrier, sampling mechanism, and generation process are not fully documented. We therefore call it an external fraud-target replication, not carrier validation.
+
+\subsection{Synthetic Vehicle Claims benchmark}
+The third dataset is a published synthetic automotive-repair benchmark. Its protocol was frozen before evaluation. A later, explicitly post-hoc artifact audit identified impossible generator sentinel values that deterministically encoded positives. This dataset is used as a negative benchmark-credibility case.
+
+\subsection{COIL 2000}
+COIL 2000 predicts caravan-policy ownership rather than fraud. It tests whether fixed-capacity ranking procedures transfer across an insurance task, not whether a fraud model transfers across carriers.
+
+\section{Experimental Protocol}
+\subsection{Temporal selection and confirmation}
+For FraudOracle, models are trained on 1994 and compared on 1995 using average precision. The selected model is then refit on 1994--1995 and evaluated once on 1996. All candidate models are reported on 1996, but the primary model is not selected there. The baselines are logistic regression, random forest, Extra Trees, XGBoost, and LightGBM with a shared preprocessing contract.
+
+\subsection{Metrics and uncertainty}
+We report ROC-AUC, average precision, Brier score, log loss, equal-width and equal-mass expected calibration error, calibration slope/intercept, and precision/capture/lift at 1\%, 5\%, 10\%, and 20\% budgets. Holdout intervals use stratified bootstrap resampling. Candidate differences use paired bootstrap resampling on the same claims. A 5,000-permutation null test assesses whether the strict model exceeds chance.
+
+\subsection{Robustness analyses}
+The protocol repeats training across five seeds and tests MCAR, blockwise, and targeted missingness; numerical and categorical noise; prevalence shift; and numerical feature shift. Subgroup tables are descriptive and suppress unstable small-count cells. Calibration is fit only on earlier data and assessed on a later year.
+
+\section{Results}
+\subsection{Primary future-period confirmation}
+XGBoost was selected on 1995, although candidate average-precision values were tightly clustered. On 1996 it achieved ROC-AUC 0.640 (95\% CI 0.607--0.672) and average precision 0.102 (95\% CI 0.077--0.135). At a 10\% budget it found 33 of 213 fraud labels, corresponding to 1.55$\times$ lift. The permutation-null $p$-values were 0.0002 for ROC-AUC and average precision and 0.009 for top-decile lift.
+
+Pairwise comparisons show that XGBoost was not generally superior to the tree ensembles. Its ROC-AUC difference versus LightGBM was 0.0003 (95\% CI $-0.0138$ to 0.0144), versus Extra Trees 0.0011 (95\% CI $-0.0185$ to 0.0200), and versus random forest $-0.0015$ (95\% CI $-0.0196$ to 0.0161). It exceeded logistic regression in ROC-AUC by 0.0215 (95\% CI 0.0064--0.0371), but the top-decile lift difference was not statistically resolved. The evidence favors an evaluation conclusion, not an algorithmic winner.
+
+\subsection{Feature-timing sensitivity}
+Adding \texttt{Fault} while retaining the other post-intake exclusions increased ROC-AUC from 0.640 to 0.770. The paired difference was 0.1299 (95\% CI 0.1159--0.1442), average precision increased by 0.0425 (95\% CI 0.0270--0.0574), and top-decile lift increased by 0.611$\times$ (95\% CI 0.328--1.034). Adding \texttt{RepNumber} and \texttt{NumberOfSuppliments} did not add further performance. Across the three years, policy-holder fault was associated with a fraud prevalence of roughly 7--9\%, versus below 1.1\% for third-party fault.
+
+\subsection{External fraud-target replication}
+On the 2024 Minitab holdout, the prespecified strict model achieved ROC-AUC 0.645, average precision 0.420, and 1.865$\times$ top-decile lift, finding 275 of 1,474 positives. Five seeds produced ROC-AUC 0.642--0.647. The similar ROC-AUC to FraudOracle, despite different prevalence and variables, supports moderate intake-time discrimination rather than high-performance transfer.
+
+\subsection{Synthetic benchmark artifact collapse}
+Before audit, the frozen Vehicle Claims benchmark produced ROC-AUC 0.626 and 3.02$\times$ top-decile lift for XGBoost. However, all top-1\% selections were generator-sentinel rows. The test set contained 496 sentinel rows with impossible values such as a 999-litre engine, negative mileage, zero doors, and ten or more seats; all were positive labels. After their post-hoc removal, XGBoost ROC-AUC was 0.503, average precision 0.102 at 10.12\% prevalence, and top-decile lift 0.985. The cleaned estimate is diagnostic, not a new confirmation test, but establishes that the apparent external signal was artifact-dependent.
+
+\subsection{Calibration and temporal stability}
+A model trained on 1994, calibrated on 1995, and evaluated on 1996 retained ROC-AUC 0.656 under Platt scaling while Brier score improved from 0.139 to 0.049 and log loss from 0.419 to 0.200. Isotonic calibration obtained a similar Brier score but reduced ranking slightly.
+
+Rolling half-year evaluation revealed substantial instability. XGBoost ROC-AUC ranged from 0.528 to 0.696 and top-decile lift from 0.91$\times$ to 2.28$\times$ across four windows. Random forest was more stable, with mean ROC-AUC 0.643 and minimum top-decile lift 1.05$\times$. Thus, an acceptable pooled future-year result can conceal periods in which a queue performs no better than random. Missingness and subgroup intervals are reported in the supplement.
+
+\subsection{Budget and illustrative value}
+Probability ranking generally maximized fraud-count yield, while amount-aware ranking could capture more claim value at the cost of fewer fraud cases. Because FraudOracle amounts are simulated and the Minitab demonstration provenance is incomplete, these experiments establish objective trade-offs, not insurer ROI.
+
+\section{Discussion}
+The results show that evaluation design can dominate model architecture. The five candidate models delivered similar confirmation discrimination, whereas one timing-uncertain field changed ROC-AUC by approximately 0.13. Likewise, an immutable external split did not protect against a synthetic generator that encoded the target through conspicuous values.
+
+The positive conclusion is deliberately bounded. Intake-only features contain moderate, statistically detectable ranking signal, and top-budget queues can improve investigation yield. The negative conclusion is equally important: claims of robust fraud detection are not credible unless they specify the prediction timestamp, separate development from confirmation, audit data-generation shortcuts, and distinguish ranking from calibrated probability and realized value.
+
+\section{Limitations}
+FraudOracle is historical and cannot establish modern-carrier validity. The Minitab data are presented as a demonstration dataset with incomplete provenance. The synthetic benchmark audit was post hoc and changes the evaluated population. Labels may be selectively observed under unknown historical investigation policies. Subgroup analyses do not establish fairness or legal compliance. Monetary experiments are illustrative. Only a carrier pilot with time-stamped feature availability, claim amounts, investigation decisions, delayed outcomes, and governance review can validate production value.
+
+\section{Conclusion}
+A fraud model can look robust for the wrong reasons. In our experiments, strict intake-only models provided moderate budget-dependent signal, but a timing-uncertain field materially inflated performance and generator sentinels created a false external success. Timing-aware feature governance and artifact auditing should be treated as first-class components of fraud-model validation, alongside temporal holdouts, calibration, and fixed-budget evaluation.
+
+\balance
+\bibliographystyle{plainnat}
+\bibliography{../references}
+\end{document}
