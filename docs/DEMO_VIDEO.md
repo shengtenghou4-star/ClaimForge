@@ -5,7 +5,7 @@ The public video is served at:
 - `https://shengtenghou4-star.github.io/7/video.html`
 - `https://shengtenghou4-star.github.io/7/media/claimforge-demo.mp4`
 
-It is generated from repository code rather than maintained as an opaque binary. The Pages workflow installs the pinned operating-system tools, renders nine 1280×720 scenes, creates English narration and WebVTT captions, validates the H.264 output, and deploys the exact checked artifact.
+It is generated from repository code. The Pages workflow installs the required system tools, renders nine 1280×720 scenes, creates English narration and WebVTT captions, validates the H.264 output, checks evidence-boundary phrases, and deploys the exact verified artifact.
 
 ## Reproduce locally
 
@@ -14,7 +14,7 @@ Ubuntu or Debian:
 ```bash
 sudo apt-get install espeak ffmpeg fonts-dejavu-core
 python -m pip install pillow
-python scripts/render_demo_video.py --output-dir site/media
+python scripts/render_demo_video_scoped.py --output-dir site/media
 ```
 
 Expected outputs:
@@ -23,20 +23,20 @@ Expected outputs:
 - `site/media/claimforge-demo.vtt`
 - `site/media/claimforge-demo-poster.png`
 
-The final duration must remain between 179.0 and 181.5 seconds. The build fails if the video, captions, poster, H.264 codec, or 1280×720 frame is missing.
+The duration must remain between 179.0 and 181.5 seconds. The build fails if the video, captions, poster, H.264 codec, 1280×720 frame, or required scope language is missing.
 
 ## Story structure
 
 1. Why a fraud probability is not an operating product.
 2. The intake-to-feedback decision loop.
 3. Portfolio command center.
-4. Capacity-constrained investigation economics.
-5. Explainable claim triage.
-6. Persistent case operations and append-only evidence.
-7. Independent adversarial audit controls.
-8. Explicit evidence and production boundaries.
-9. The complete hiring and pilot proposition.
+4. Assumption-driven investigation economics.
+5. Explainable human-review triage.
+6. Persistent case operations and append-only evidence constraints.
+7. Self-authored automated security controls.
+8. Historical, synthetic, and production evidence boundaries.
+9. A production-oriented prototype with a governed pilot path.
 
-## Honest boundary
+## Evidence boundary
 
-The video presents seeded synthetic results and the audited architecture. It does not claim carrier-grade fraud lift, enterprise identity management, production-scale persistence, or completed model-risk approval. Those require approved carrier data and organizational review.
+The video uses generated operating results and explicit review-cost/recovery assumptions. Historical fraud evidence covers 1994–1996. The automated control lane is not a third-party audit or assurance opinion. The video does not claim current carrier fraud lift, validated ROI, fairness approval, enterprise identity, production-scale persistence, or completed model-risk approval.
