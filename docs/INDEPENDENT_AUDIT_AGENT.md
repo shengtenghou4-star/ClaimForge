@@ -1,6 +1,8 @@
 # Independent Audit Agent
 
-ClaimForge maintains a separate adversarial control lane named `claimforge-independent-audit-agent`.
+ClaimForge maintains a separate automated adversarial control lane named `claimforge-independent-audit-agent`.
+
+It is independent at the **workflow, policy, test, and evidence** level: it has its own executable, GitHub Actions job, attack simulations, failure policy, and downloadable reports. It is not claimed to be a separately hosted human auditor or a second sentient model.
 
 Its purpose is not to improve presentation or defend prior design decisions. Its purpose is to find reasons the system should **not** be released, sold, or represented as production-shaped.
 
@@ -52,7 +54,7 @@ The independent release gate produced:
 - SQL injection payloads returned zero unauthorized matches;
 - ambiguous closure produced zero feedback labels.
 
-Ordinary CI independently produced 48 passing tests on Python 3.11 and Python 3.12 with 83.61% total branch-aware coverage, followed by a successful product smoke package.
+Ordinary CI independently produced 48 passing tests on Python 3.11 and Python 3.12 with 83.61% total branch-aware coverage, followed by successful product-smoke and non-root Docker build gates.
 
 ## Local execution
 
