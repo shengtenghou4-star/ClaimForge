@@ -56,6 +56,13 @@ jobs:
                   "claimforge-demo.vtt",
                   "Evidence boundary",
               ],
+              Path("site/benchmark.html"): [
+                  "External insurance benchmark",
+                  "2.11× review lift",
+                  "15,420",
+                  "0.757",
+                  "No dollar-value claim is made",
+              ],
           }
           for path, required in pages.items():
               text = path.read_text(encoding="utf-8")
@@ -63,7 +70,7 @@ jobs:
               missing = [item for item in required if item not in text]
               if missing:
                   raise SystemExit(f"{path} is missing public-proof evidence: {missing}")
-          if "<script" not in pages.keys().__iter__().__next__().read_text(encoding="utf-8"):
+          if "<script" not in Path("site/index.html").read_text(encoding="utf-8"):
               raise SystemExit("Interactive demo must remain a standalone browser product")
           video = Path("site/media/claimforge-demo.mp4")
           captions = Path("site/media/claimforge-demo.vtt")
