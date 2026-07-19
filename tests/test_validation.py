@@ -31,7 +31,7 @@ def test_calibration_and_psi_are_well_formed() -> None:
     assert len(table) == 4
     assert expected_calibration_error(y, scores, n_bins=4) == pytest.approx(0.15)
     stable = population_stability_index(scores, scores)
-    assert stable["psi"] == 0.0
+    assert stable["psi"] == pytest.approx(0.0)
 
 
 def test_subgroup_diagnostics_uses_one_global_queue_cut() -> None:
@@ -46,6 +46,6 @@ def test_subgroup_diagnostics_uses_one_global_queue_cut() -> None:
 def test_stability_summary() -> None:
     result = summarize_stability([0.7, 0.8, 0.9])
     assert result["runs"] == 3
-    assert result["mean"] == 0.8
-    assert result["min"] == 0.7
-    assert result["max"] == 0.9
+    assert result["mean"] == pytest.approx(0.8)
+    assert result["min"] == pytest.approx(0.7)
+    assert result["max"] == pytest.approx(0.9)
