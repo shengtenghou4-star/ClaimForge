@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import hmac
 import json
 import sqlite3
 from collections.abc import Iterator, Mapping
@@ -132,7 +133,7 @@ class EvidenceStore:
     def _assert_row_integrity(row: sqlite3.Row) -> None:
         actual = _digest_encoded_payload(str(row["payload_json"]))
         expected = str(row["payload_sha256"])
-        if not hashlib.compare_digest(actual, expected):
+        if not hmac.compare_digest(actual, expected):
             raise EvidenceIntegrityError(
                 f"Evidence digest mismatch for case {row['case_id']}: expected {expected}, got {actual}"
             )
