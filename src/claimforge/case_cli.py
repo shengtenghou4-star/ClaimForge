@@ -6,6 +6,7 @@ from pathlib import Path
 import pandas as pd
 import typer
 
+from .case_evidence import EvidenceStore
 from .casework import CaseStore
 from .explainability import explain_claim
 from .investigation import InvestigationPolicy, build_investigation_queue
@@ -21,6 +22,11 @@ def _store(database: Path) -> CaseStore:
     return CaseStore(database)
 
 
+def _evidence(database: Path) -> EvidenceStore:
+    _store(database)
+    return EvidenceStore(database)
+
+
 @app.command("import-queue")
 def import_queue(
     data: Path = typer.Option(Path("artifacts/scored_claims.csv"), exists=True),
@@ -30,8 +36,9 @@ def import_queue(
     recovery_rate: float = typer.Option(0.55, min=0, max=1),
     assignee: str | None = typer.Option(None),
     actor: str = typer.Option("case-cli"),
+    model_version: str = typer.Option("unknown"),
 ) -> None:
-    """Import the highest-value scored claims into the persistent work queue."""
+    """Import the highest-value scored claims and preserve their feature snapshots."""
     frame = pd.read_csv(data)
     required = {"claim_id", "claim_amount", "fraud_probability"}
     missing = required - set(frame.columns)
@@ -47,11 +54,14 @@ def import_queue(
         ),
     )
     seeds = []
+    rows_by_claim: dict[str, dict[str, object]] = {}
     for _, row in queue.iterrows():
         probability = float(row["fraud_probability"])
+        claim_id = str(row["claim_id"])
+        rows_by_claim[claim_id] = row.to_dict()
         seeds.append(
             {
-                "claim_id": str(row["claim_id"]),
+                "claim_id": claim_id,
                 "fraud_probability": probability,
                 "claim_amount": float(row["claim_amount"]),
                 "expected_net_value": float(row["expected_net_value"]),
@@ -62,11 +72,24 @@ def import_queue(
             }
         )
     result = _store(database).bulk_create(seeds, actor=actor, skip_duplicates=True)
+    evidence = _evidence(database)
+    evidence_created = 0
+    for case in result["created"]:
+        claim_id = str(case["claim_id"])
+        snapshot = evidence.put(
+            case_id=str(case["id"]),
+            claim_id=claim_id,
+            payload=rows_by_claim[claim_id],
+            model_version=model_version,
+            source="case-cli-import",
+        )
+        evidence_created += int(bool(snapshot["created"]))
     typer.echo(
         json.dumps(
             {
                 "created_count": len(result["created"]),
                 "duplicate_count": len(result["duplicates"]),
+                "evidence_snapshots": evidence_created,
                 "database": str(database),
             },
             indent=2,
@@ -97,8 +120,13 @@ def show(
     case_id: str,
     database: Path = typer.Option(Path("artifacts/claimforge.db")),
 ) -> None:
-    """Show a case with its notes."""
-    typer.echo(json.dumps(_store(database).get_case(case_id), indent=2, default=str))
+    """Show a case with notes and immutable evidence provenance."""
+    result = _store(database).get_case(case_id)
+    try:
+        result["evidence"] = _evidence(database).get(case_id)
+    except KeyError:
+        result["evidence"] = None
+    typer.echo(json.dumps(result, indent=2, default=str))
 
 
 @app.command()
@@ -142,7 +170,21 @@ def note(
 @app.command()
 def metrics(database: Path = typer.Option(Path("artifacts/claimforge.db"))) -> None:
     """Summarize workload, ownership, overdue cases, and case value."""
-    typer.echo(json.dumps(_store(database).metrics(), indent=2, default=str))
+    result = {
+        "case_operations": _store(database).metrics(),
+        "adjudication_feedback": _evidence(database).feedback_summary(),
+    }
+    typer.echo(json.dumps(result, indent=2, default=str))
+
+
+@app.command("export-feedback")
+def export_feedback(
+    output: Path = typer.Option(Path("artifacts/adjudicated_feedback.csv")),
+    database: Path = typer.Option(Path("artifacts/claimforge.db")),
+) -> None:
+    """Export conservatively labeled adjudicated evidence for offline review."""
+    destination = _evidence(database).export_feedback(output)
+    typer.echo(f"Adjudicated feedback written to {destination}")
 
 
 if __name__ == "__main__":
