@@ -80,7 +80,13 @@ ignore = ["B008", "B904", "E501"]
 "scripts/run_paper_experiments.py" = ["F541", "I001", "UP035"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["claimforge", "run_external_benchmark", "render_demo_video"]
+known-first-party = [
+  "claimforge",
+  "render_demo_video",
+  "run_external_benchmark",
+  "run_paper_experiments",
+  "run_paper_followup",
+]
 
 [tool.bandit]
 exclude_dirs = ["tests"]
