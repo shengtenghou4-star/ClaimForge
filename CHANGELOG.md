@@ -30,7 +30,7 @@ All notable changes to ClaimForge are documented here.
 ### Changed
 
 - validation suite version advanced to 2.1; missing-data stress and subgroup diagnostics now also run for the gradient-boosting model;
-- the balanced-logistic baseline is locked to 1e-4 in CI because the liblinear solver varies in the sixth decimal across library builds;
+- the motor and COIL balanced-logistic ROC-AUC and PR-AUC are locked to 1e-4 in CI because the liblinear solver varies in the sixth decimal across library builds and runner CPUs; found counts stay exact;
 - Extra Trees and balanced-logistic results are unchanged and still reproduced.
 
 ## Unreleased — Evidence claims hardening

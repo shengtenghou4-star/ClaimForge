@@ -167,8 +167,9 @@ jobs:
           coil_model = generated["coil_2000"]["models"][coil_champion["model"]]
           coil_top_ten = next(row for row in coil_model["capacity_curve"] if row["fraction"] == 0.10)
           coil_top_twenty = next(row for row in coil_model["capacity_curve"] if row["fraction"] == 0.20)
-          close(coil_model["roc_auc"], coil_champion["roc_auc"])
-          close(coil_model["average_precision"], coil_champion["average_precision"])
+          # liblinear varies in the sixth decimal across runner CPUs; counts below stay exact.
+          close(coil_model["roc_auc"], coil_champion["roc_auc"], tolerance=1e-4)
+          close(coil_model["average_precision"], coil_champion["average_precision"], tolerance=1e-4)
           assert coil_top_ten["positives_found"] == coil_champion["top_10_positives_found"] == 68
           close(coil_top_ten["lift_vs_random"], coil_champion["top_10_lift_vs_random"])
           assert coil_top_twenty["capacity"] == coil_champion["top_20_capacity"] == 800
