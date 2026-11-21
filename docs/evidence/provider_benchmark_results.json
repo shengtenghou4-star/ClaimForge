@@ -1,0 +1,340 @@
+{
+  "benchmark": "medicare_style_provider_fraud_ranking",
+  "benchmark_version": "1.0",
+  "dataset": {
+    "beneficiaries": 138556,
+    "claim_start_range": [
+      "2008-11-27",
+      "2009-12-31"
+    ],
+    "claims": 558211,
+    "fraud_providers": 506,
+    "fraud_rate": 0.09353049907578559,
+    "inpatient_claims": 40474,
+    "outpatient_claims": 517737,
+    "providers": 5410
+  },
+  "development_cross_validation": {
+    "folds": 5,
+    "repeats": 3,
+    "roc_auc_mean": 0.9489218688885926,
+    "top_10_lift_mean": 7.000104348344588
+  },
+  "environment": {
+    "numpy": "2.5.3",
+    "pandas": "3.0.5",
+    "python": "3.13.18",
+    "scikit_learn": "1.9.1"
+  },
+  "generated_at": "2026-11-21T17:30:55.280029+00:00",
+  "holdout": {
+    "models": {
+      "gradient_boosting_all_features": {
+        "average_precision": 0.7826609391511661,
+        "capacity_curve": [
+          {
+            "capacity": 16,
+            "fraction": 0.01,
+            "lift_vs_random": 10.677631578947368,
+            "positive_capture": 0.10526315789473684,
+            "positives_found": 16
+          },
+          {
+            "capacity": 32,
+            "fraction": 0.02,
+            "lift_vs_random": 10.343955592105264,
+            "positive_capture": 0.20394736842105263,
+            "positives_found": 31
+          },
+          {
+            "capacity": 81,
+            "fraction": 0.05,
+            "lift_vs_random": 8.963937621832358,
+            "positive_capture": 0.4473684210526316,
+            "positives_found": 68
+          },
+          {
+            "capacity": 162,
+            "fraction": 0.1,
+            "lift_vs_random": 7.513888888888889,
+            "positive_capture": 0.75,
+            "positives_found": 114
+          },
+          {
+            "capacity": 325,
+            "fraction": 0.2,
+            "lift_vs_random": 4.566740890688259,
+            "positive_capture": 0.9144736842105263,
+            "positives_found": 139
+          },
+          {
+            "capacity": 487,
+            "fraction": 0.3,
+            "lift_vs_random": 3.1791716200151305,
+            "positive_capture": 0.9539473684210527,
+            "positives_found": 145
+          },
+          {
+            "capacity": 812,
+            "fraction": 0.5,
+            "lift_vs_random": 1.9724688877365828,
+            "positive_capture": 0.9868421052631579,
+            "positives_found": 150
+          }
+        ],
+        "roc_auc": 0.9574626999177073,
+        "within_size_band_roc_auc": 0.8066646424776074
+      },
+      "gradient_boosting_size_features": {
+        "average_precision": 0.7380827246045737,
+        "capacity_curve": [
+          {
+            "capacity": 16,
+            "fraction": 0.01,
+            "lift_vs_random": 10.677631578947368,
+            "positive_capture": 0.10526315789473684,
+            "positives_found": 16
+          },
+          {
+            "capacity": 32,
+            "fraction": 0.02,
+            "lift_vs_random": 10.343955592105264,
+            "positive_capture": 0.20394736842105263,
+            "positives_found": 31
+          },
+          {
+            "capacity": 81,
+            "fraction": 0.05,
+            "lift_vs_random": 9.09576023391813,
+            "positive_capture": 0.45394736842105265,
+            "positives_found": 69
+          },
+          {
+            "capacity": 162,
+            "fraction": 0.1,
+            "lift_vs_random": 6.920687134502924,
+            "positive_capture": 0.6907894736842105,
+            "positives_found": 105
+          },
+          {
+            "capacity": 325,
+            "fraction": 0.2,
+            "lift_vs_random": 4.336761133603239,
+            "positive_capture": 0.868421052631579,
+            "positives_found": 132
+          },
+          {
+            "capacity": 487,
+            "fraction": 0.3,
+            "lift_vs_random": 3.1353209769804393,
+            "positive_capture": 0.9407894736842105,
+            "positives_found": 143
+          },
+          {
+            "capacity": 812,
+            "fraction": 0.5,
+            "lift_vs_random": 1.9724688877365828,
+            "positive_capture": 0.9868421052631579,
+            "positives_found": 150
+          }
+        ],
+        "roc_auc": 0.9415989838634656,
+        "within_size_band_roc_auc": 0.6925762866251708
+      },
+      "logistic_all_features": {
+        "average_precision": 0.7101330615329616,
+        "capacity_curve": [
+          {
+            "capacity": 16,
+            "fraction": 0.01,
+            "lift_vs_random": 10.010279605263158,
+            "positive_capture": 0.09868421052631579,
+            "positives_found": 15
+          },
+          {
+            "capacity": 32,
+            "fraction": 0.02,
+            "lift_vs_random": 9.342927631578947,
+            "positive_capture": 0.18421052631578946,
+            "positives_found": 28
+          },
+          {
+            "capacity": 81,
+            "fraction": 0.05,
+            "lift_vs_random": 8.700292397660819,
+            "positive_capture": 0.4342105263157895,
+            "positives_found": 66
+          },
+          {
+            "capacity": 162,
+            "fraction": 0.1,
+            "lift_vs_random": 6.854775828460039,
+            "positive_capture": 0.6842105263157895,
+            "positives_found": 104
+          },
+          {
+            "capacity": 325,
+            "fraction": 0.2,
+            "lift_vs_random": 4.533886639676114,
+            "positive_capture": 0.9078947368421053,
+            "positives_found": 138
+          },
+          {
+            "capacity": 487,
+            "fraction": 0.3,
+            "lift_vs_random": 3.1791716200151305,
+            "positive_capture": 0.9539473684210527,
+            "positives_found": 145
+          },
+          {
+            "capacity": 812,
+            "fraction": 0.5,
+            "lift_vs_random": 1.9724688877365828,
+            "positive_capture": 0.9868421052631579,
+            "positives_found": 150
+          }
+        ],
+        "roc_auc": 0.9506556585208773,
+        "within_size_band_roc_auc": 0.7518597236981934
+      },
+      "rank_by_total_reimbursed": {
+        "average_precision": 0.7056227978301639,
+        "capacity_curve": [
+          {
+            "capacity": 16,
+            "fraction": 0.01,
+            "lift_vs_random": 10.677631578947368,
+            "positive_capture": 0.10526315789473684,
+            "positives_found": 16
+          },
+          {
+            "capacity": 32,
+            "fraction": 0.02,
+            "lift_vs_random": 9.676603618421053,
+            "positive_capture": 0.19078947368421054,
+            "positives_found": 29
+          },
+          {
+            "capacity": 81,
+            "fraction": 0.05,
+            "lift_vs_random": 8.568469785575049,
+            "positive_capture": 0.4276315789473684,
+            "positives_found": 65
+          },
+          {
+            "capacity": 162,
+            "fraction": 0.1,
+            "lift_vs_random": 6.657041910331384,
+            "positive_capture": 0.6644736842105263,
+            "positives_found": 101
+          },
+          {
+            "capacity": 325,
+            "fraction": 0.2,
+            "lift_vs_random": 4.402469635627531,
+            "positive_capture": 0.881578947368421,
+            "positives_found": 134
+          },
+          {
+            "capacity": 487,
+            "fraction": 0.3,
+            "lift_vs_random": 3.1572462984977845,
+            "positive_capture": 0.9473684210526315,
+            "positives_found": 144
+          },
+          {
+            "capacity": 812,
+            "fraction": 0.5,
+            "lift_vs_random": 1.9724688877365828,
+            "positive_capture": 0.9868421052631579,
+            "positives_found": 150
+          }
+        ],
+        "roc_auc": 0.9442220651901678,
+        "within_size_band_roc_auc": 0.651776225899499
+      }
+    },
+    "paired_bootstrap_champion_vs_size_rule": {
+      "repetitions": 2000,
+      "roc_auc": {
+        "95_ci": [
+          0.9393205464185975,
+          0.9721438561461166
+        ],
+        "share_not_above_zero": 0.0
+      },
+      "roc_auc_gain_vs_size_rule": {
+        "95_ci": [
+          0.004791403201156885,
+          0.021911435952522037
+        ],
+        "share_not_above_zero": 0.001
+      },
+      "top_10_extra_found_vs_size_rule": {
+        "95_ci": [
+          2.0,
+          19.0
+        ],
+        "share_not_above_zero": 0.0075
+      },
+      "top_10_lift": {
+        "95_ci": [
+          6.657067711060099,
+          8.13606157579529
+        ],
+        "share_not_above_zero": 0.0
+      },
+      "within_band_auc_gain_vs_size_rule": {
+        "95_ci": [
+          0.08864017216354814,
+          0.2063611178335007
+        ],
+        "share_not_above_zero": 0.0
+      }
+    },
+    "top_10_ceiling_lift": 10.018518518518519
+  },
+  "method": {
+    "champion": "gradient_boosting_all_features",
+    "champion_parameters": {
+      "early_stopping": false,
+      "l2_regularization": 1.0,
+      "learning_rate": 0.05,
+      "max_depth": 3,
+      "max_iter": 200,
+      "min_samples_leaf": 20,
+      "random_state": 42
+    },
+    "development_fraud_providers": 354,
+    "development_providers": 3787,
+    "feature_count": 72,
+    "forward_in_time": false,
+    "holdout_fraction": 0.3,
+    "holdout_fraud_providers": 152,
+    "holdout_providers": 1623,
+    "random_seed": 42,
+    "resampling": false,
+    "selection": "Specification fixed on development-provider cross-validation and frozen before the holdout was scored once.",
+    "size_band_count": 10,
+    "size_feature_count": 15,
+    "split": "stratified random provider split",
+    "test_set_tuning": false,
+    "unit": "provider"
+  },
+  "provenance": {
+    "label_documentation": "Provider-level PotentialFraud labels as published; the label process is not documented in the files.",
+    "public_mirrors_checked": [
+      "https://github.com/Ieshu/Healthcare-Fraud-Detection",
+      "https://github.com/kMajumder-Hub/Project-Healthcare_Fraud_Detection"
+    ],
+    "redistributed_in_repository": false,
+    "sha256_without_carriage_returns": {
+      "Train-1542865627584.csv": "82fe8dd3f551a1cce64a38581ab77dff3ee8924aa10f57c6c13d309c6b68675e",
+      "Train_Beneficiarydata-1542865627584.csv": "0831d47bca91183c2a61f2001a64c62de8e2ccfe8e1303047fa1eb6cec7c4a3c",
+      "Train_Inpatientdata-1542865627584.csv": "f8661492eb11bfd464952521b9422fcd3d6da38a7680e4eab7344fd0d0eb2838",
+      "Train_Outpatientdata-1542865627584.csv": "51b39ca75fce65a5da5f9ac8f51cc53f5ad6ef26089e3fa76b9878c1ed36ec28"
+    },
+    "source": "https://www.kaggle.com/datasets/rohitrox/healthcare-provider-fraud-detection-analysis"
+  },
+  "run_context": "Computed locally from checksum-verified copies of the public files. The Provider Benchmark workflow re-runs it from a public mirror and compares against this file."
+}

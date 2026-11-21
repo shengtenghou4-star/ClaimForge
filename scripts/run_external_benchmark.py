@@ -13,7 +13,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 from sklearn.compose import ColumnTransformer
-from sklearn.ensemble import ExtraTreesClassifier
+from sklearn.ensemble import ExtraTreesClassifier, HistGradientBoostingClassifier
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import (
@@ -25,14 +25,36 @@ from sklearn.metrics import (
     roc_auc_score,
 )
 from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import OneHotEncoder, StandardScaler
+from sklearn.preprocessing import OneHotEncoder, OrdinalEncoder, StandardScaler
 
 FIGSHARE_ARTICLE_ID = 24994233
 FIGSHARE_API_URL = f"https://api.figshare.com/v2/articles/{FIGSHARE_ARTICLE_ID}"
 EXPECTED_ROWS = 15_420
 EXPECTED_COLUMNS = 33
 EXPECTED_FRAUD_ROWS = 923
+EXPECTED_SHA256 = "8b6aa59764ef4f8b058598d3e8f325ef3623f52f4b1cd4ef946baebb5ccfa9a6"
+EXPECTED_MD5 = "b8e601d515792e8fa1b8780b932ce433"
+PINNED_DOI = "10.6084/m9.figshare.24994233.v1"
+PINNED_ARTICLE_URL = "https://figshare.com/articles/dataset/fraud_oracle_csv/24994233"
+PINNED_DOWNLOAD_URL = "https://ndownloader.figshare.com/files/44033394"
 RANDOM_SEED = 42
+
+# Accident and claim month, week-of-month and weekday. In this file fraud labels arrive in
+# contiguous multi-month blocks that move from year to year, so these fields describe when
+# labels were recorded rather than which claims are fraudulent. See docs/VALIDATION_SUITE.md.
+CALENDAR_POSITION_FIELDS = (
+    "Month",
+    "WeekOfMonth",
+    "DayOfWeek",
+    "DayOfWeekClaimed",
+    "MonthClaimed",
+    "WeekOfMonthClaimed",
+)
+CHAMPION_MODEL = "gradient_boosting_no_calendar"
+CHAMPION_SELECTION = (
+    "Specification chosen on 1994-1995 chronological development folds and frozen before "
+    "the 1996 holdout was scored."
+)
 
 
 @dataclass(frozen=True)
@@ -75,7 +97,34 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
+def resolve_local_dataset(dataset_path: Path) -> tuple[Path, DatasetProvenance]:
+    """Use a local copy without network access; accept it only if the checksum matches."""
+    if not dataset_path.exists():
+        raise FileNotFoundError(dataset_path)
+    digest = sha256_file(dataset_path)
+    if digest != EXPECTED_SHA256:
+        raise ValueError(
+            f"{dataset_path} has SHA-256 {digest}, expected {EXPECTED_SHA256}. "
+            "Different line endings or a trailing newline change the digest."
+        )
+    provenance = DatasetProvenance(
+        article_id=FIGSHARE_ARTICLE_ID,
+        article_url=PINNED_ARTICLE_URL,
+        api_url=FIGSHARE_API_URL,
+        doi=PINNED_DOI,
+        title="fraud_oracle.csv",
+        license_name="CC BY 4.0",
+        file_name=dataset_path.name,
+        download_url=PINNED_DOWNLOAD_URL,
+        declared_md5=EXPECTED_MD5,
+        sha256=digest,
+    )
+    return dataset_path, provenance
+
+
 def resolve_dataset(dataset_path: Path | None, cache_dir: Path) -> tuple[Path, DatasetProvenance]:
+    if dataset_path is not None:
+        return resolve_local_dataset(dataset_path)
     metadata = request_json(FIGSHARE_API_URL)
     files = metadata.get("files") or []
     candidates = [item for item in files if str(item.get("name", "")).lower().endswith(".csv")]
@@ -83,17 +132,14 @@ def resolve_dataset(dataset_path: Path | None, cache_dir: Path) -> tuple[Path, D
         raise RuntimeError("Figshare article does not expose a CSV file")
     selected = candidates[0]
     cache_dir.mkdir(parents=True, exist_ok=True)
-    resolved_path = dataset_path or cache_dir / str(selected["name"])
-    if dataset_path is None:
-        download_file(str(selected["download_url"]), resolved_path)
-    elif not resolved_path.exists():
-        raise FileNotFoundError(resolved_path)
+    resolved_path = cache_dir / str(selected["name"])
+    download_file(str(selected["download_url"]), resolved_path)
 
     provenance = DatasetProvenance(
         article_id=FIGSHARE_ARTICLE_ID,
         article_url=str(metadata.get("url_public_html") or f"https://figshare.com/articles/dataset/{FIGSHARE_ARTICLE_ID}"),
         api_url=FIGSHARE_API_URL,
-        doi=str(metadata.get("doi") or "10.6084/m9.figshare.24994233.v1"),
+        doi=str(metadata.get("doi") or PINNED_DOI),
         title=str(metadata.get("title") or "fraud_oracle.csv"),
         license_name=str((metadata.get("license") or {}).get("name") or "CC BY 4.0"),
         file_name=resolved_path.name,
@@ -196,6 +242,56 @@ def build_preprocessor(frame: pd.DataFrame) -> ColumnTransformer:
     )
 
 
+def is_calendar_position_field(column: str) -> bool:
+    return column.lower() in {name.lower() for name in CALENDAR_POSITION_FIELDS}
+
+
+def build_gradient_boosting(frame: pd.DataFrame, keep_calendar: bool = False) -> Pipeline:
+    """Gradient boosting on native categoricals; calendar-position fields are dropped by default.
+
+    The pipeline accepts the same raw feature frame as the other models and removes the
+    calendar fields itself, so callers cannot leak them in by accident. Missing cells are
+    passed through to the learner, which handles them natively.
+    """
+    columns = [
+        column
+        for column in frame.columns
+        if keep_calendar or not is_calendar_position_field(column)
+    ]
+    numeric_columns = frame[columns].select_dtypes(include=["number", "bool"]).columns.tolist()
+    categorical_columns = [column for column in columns if column not in numeric_columns]
+    preprocess = ColumnTransformer(
+        transformers=[
+            (
+                "categorical",
+                OrdinalEncoder(handle_unknown="use_encoded_value", unknown_value=np.nan),
+                categorical_columns,
+            ),
+            ("numeric", "passthrough", numeric_columns),
+        ],
+        remainder="drop",
+        sparse_threshold=0.0,
+    )
+    return Pipeline(
+        steps=[
+            ("preprocess", preprocess),
+            (
+                "model",
+                HistGradientBoostingClassifier(
+                    learning_rate=0.02,
+                    max_iter=300,
+                    max_depth=3,
+                    min_samples_leaf=40,
+                    l2_regularization=1.0,
+                    categorical_features=list(range(len(categorical_columns))),
+                    early_stopping=False,
+                    random_state=RANDOM_SEED,
+                ),
+            ),
+        ]
+    )
+
+
 def build_models(frame: pd.DataFrame) -> dict[str, Pipeline]:
     return {
         "balanced_logistic": Pipeline(
@@ -228,6 +324,7 @@ def build_models(frame: pd.DataFrame) -> dict[str, Pipeline]:
                 ),
             ]
         ),
+        CHAMPION_MODEL: build_gradient_boosting(frame),
     }
 
 
@@ -339,6 +436,7 @@ def render_markdown(results: dict[str, Any]) -> str:
         f"- Test: year {split['test_year']} — {split['test_rows']:,} claims",
         "- `PolicyNumber` is removed as an identifier; `Year` is used only to define the holdout and is not a model feature.",
         "- Models and capacity cuts are fixed before viewing test labels; no resampling or test-set tuning is used.",
+        "- The gradient-boosting model excludes the six calendar-position fields. Its specification was chosen on 1994–1995 chronological folds and frozen before 1996 was scored.",
         "- Confidence intervals use deterministic non-parametric bootstrap resampling.",
         "",
         "## Results",
@@ -466,6 +564,9 @@ def run_benchmark(
             "bootstrap_repetitions": bootstrap_repetitions,
             "minimum_auc_gate": minimum_auc,
             "identifier_fields_removed": sorted(set(feature_drop) - {target_column, year_column}),
+            "champion_model": CHAMPION_MODEL,
+            "champion_selection": CHAMPION_SELECTION,
+            "calendar_position_fields_excluded_from_champion": list(CALENDAR_POSITION_FIELDS),
             "test_set_tuning": False,
             "resampling": False,
         },

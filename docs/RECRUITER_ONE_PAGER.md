@@ -23,6 +23,7 @@ ClaimForge connects insurance domain knowledge, applied machine learning, backen
 | 1994–1995 train → 1996 motor claims | ROC-AUC 0.757 · top-10% lift 2.11× | A second chronological test in the same dataset |
 | Five Extra Trees seeds | AUC 0.7548–0.7604 · std 0.0021 | Result is not one lucky seed |
 | 20% random feature-cell masking | ROC-AUC 0.710 · lift 2.07× | Limited simulated missingness robustness |
+| 1,623 unseen providers, Medicare-style claims | ROC-AUC 0.957 · top-10% lift 7.51× | Provider-level fraud ranking; within the same billing-size band ROC-AUC 0.807 versus 0.652 for ranking by reimbursement |
 | UCI COIL 2000 official 800-customer cut | **120 of 238** policy owners found | Cross-task insurance ranking; official winner found 121 |
 
 The motor fraud data covers **1994–1996**, so it does not prove modern fraud transfer. COIL 2000 is not a fraud dataset; it predicts caravan-policy ownership. Its result is pipeline portability evidence, not a second fraud claim.
@@ -30,6 +31,8 @@ The motor fraud data covers **1994–1996**, so it does not prove modern fraud t
 ## Baseline context
 
 On the final 1996 fraud holdout, random ordering would find about 21 fraud labels in 408 reviews, balanced logistic found 30, and Extra Trees found 45. The theoretical perfect-ordering upper bound is all 213 fraud labels, or 10× top-decile lift. The observed 2.11× lift is useful but is not presented as state-of-the-art fraud detection.
+
+On the provider holdout, random ordering would find about 15 fraud-labelled providers in 162 reviews, ranking by total reimbursement found 101, and the boosting model found 114 of 152. That benchmark's holdout is unseen providers, not a future period, and its label process is not documented.
 
 On the official COIL 2000 scoring capacity of 800 customers, organizer benchmarks found 42 for random selection, 94 for k-nearest neighbors, 102 for naive Bayes, 105 for neural networks, 118 for the official linear benchmark, and 121 for the winner. ClaimForge's balanced logistic found 120.
 

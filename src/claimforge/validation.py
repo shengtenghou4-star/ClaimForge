@@ -204,3 +204,96 @@ def summarize_stability(values: Iterable[float]) -> dict[str, float | int]:
         "min": float(array.min()),
         "max": float(array.max()),
     }
+
+
+def label_coverage_by_period(
+    periods: pd.Series,
+    y_true: np.ndarray,
+    quiet_ratio: float = 0.25,
+) -> list[dict[str, Any]]:
+    """Count rows and positive labels per period and flag periods with almost no labels.
+
+    A period is ``label_quiet`` when its positive rate is below ``quiet_ratio`` times the
+    overall rate of the rows passed in. Long quiet runs suggest labels were recorded in
+    batches, which makes calendar position a proxy for label recording rather than risk.
+    Periods are returned in order of first appearance.
+    """
+    y = np.asarray(y_true, dtype=int)
+    if len(periods) != len(y):
+        raise ValueError("periods and labels must describe the same rows")
+    if len(y) == 0:
+        raise ValueError("label_coverage_by_period requires at least one row")
+    if not 0 < quiet_ratio < 1:
+        raise ValueError("quiet_ratio must be between zero and one")
+    overall_rate = float(y.mean())
+    labels = periods.astype("string").fillna("<missing>").to_numpy()
+    rows: list[dict[str, Any]] = []
+    for value in pd.unique(labels):
+        mask = labels == value
+        count = int(mask.sum())
+        positives = int(y[mask].sum())
+        rate = float(positives / count)
+        rows.append(
+            {
+                "period": str(value),
+                "rows": count,
+                "positives": positives,
+                "positive_rate": rate,
+                "label_quiet": bool(rate < quiet_ratio * overall_rate),
+            }
+        )
+    return rows
+
+
+def paired_bootstrap_difference(
+    y_true: np.ndarray,
+    scores_a: np.ndarray,
+    scores_b: np.ndarray,
+    fraction: float = 0.10,
+    repetitions: int = 1000,
+    seed: int = 42,
+) -> dict[str, Any]:
+    """Bootstrap the A-minus-B difference in ROC-AUC and positives found at one capacity.
+
+    Both score vectors are resampled with the same row indices, so the interval describes
+    the difference on this test set rather than two independent experiments.
+    """
+    y = np.asarray(y_true, dtype=int)
+    first = np.asarray(scores_a, dtype=float)
+    second = np.asarray(scores_b, dtype=float)
+    if not (y.shape == first.shape == second.shape) or y.ndim != 1 or len(y) == 0:
+        raise ValueError("labels and both score vectors must be identical non-empty 1-D arrays")
+    if repetitions < 1:
+        raise ValueError("repetitions must be positive")
+    random = np.random.default_rng(seed)
+    auc_differences: list[float] = []
+    found_differences: list[float] = []
+    for _ in range(repetitions):
+        indices = random.integers(0, len(y), len(y))
+        sampled_y = y[indices]
+        if np.unique(sampled_y).size < 2:
+            continue
+        sampled_first = first[indices]
+        sampled_second = second[indices]
+        auc_differences.append(
+            float(roc_auc_score(sampled_y, sampled_first) - roc_auc_score(sampled_y, sampled_second))
+        )
+        found_first = capacity_curve(sampled_y, sampled_first, [fraction])[0]["positives_found"]
+        found_second = capacity_curve(sampled_y, sampled_second, [fraction])[0]["positives_found"]
+        found_differences.append(float(found_first - found_second))
+    if not auc_differences:
+        raise ValueError("every bootstrap sample contained a single class")
+    auc_array = np.asarray(auc_differences)
+    found_array = np.asarray(found_differences)
+    return {
+        "fraction": float(fraction),
+        "repetitions": int(len(auc_array)),
+        "roc_auc_difference_mean": float(auc_array.mean()),
+        "roc_auc_difference_95_ci": [float(v) for v in np.percentile(auc_array, [2.5, 97.5])],
+        "roc_auc_share_not_better": float((auc_array <= 0).mean()),
+        "positives_found_difference_mean": float(found_array.mean()),
+        "positives_found_difference_95_ci": [
+            float(v) for v in np.percentile(found_array, [2.5, 97.5])
+        ],
+        "positives_found_share_not_better": float((found_array <= 0).mean()),
+    }

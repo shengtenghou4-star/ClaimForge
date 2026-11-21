@@ -99,6 +99,10 @@ jobs:
           require(challenger["roc_auc"] >= 0.74, "Nonlinear challenger fell below the locked review floor")
           require(challenger_top_ten["lift_vs_random"] >= 1.90, "Top-10% queue lift fell below the locked review floor")
           require(challenger_top_ten["fraud_found"] >= 42, "Top-10% queue found materially fewer fraud labels")
+          champion = generated["models"]["gradient_boosting_no_calendar"]
+          champion_top_ten = next(item for item in champion["capacity_metrics"] if item["fraction"] == 0.10)
+          require(champion["roc_auc"] >= 0.77, "Calendar-free champion fell below the locked review floor")
+          require(champion_top_ten["fraud_found"] >= 52, "Calendar-free champion found materially fewer fraud labels")
           print(
               "Validated locked external evidence: "
               f"auc={challenger['roc_auc']:.6f}, "

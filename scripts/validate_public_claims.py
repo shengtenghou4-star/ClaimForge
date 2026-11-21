@@ -11,6 +11,7 @@ PUBLIC_FILES = (
     "docs/RECRUITER_ONE_PAGER.md",
     "docs/RESUME_AND_INTERVIEW_PROOF.md",
     "docs/VALIDATION_SUITE.md",
+    "docs/PROVIDER_BENCHMARK.md",
     "docs/EVIDENCE_CLAIMS.md",
     "docs/ECONOMIC_ASSUMPTIONS.md",
     "docs/INDEPENDENT_AUDIT_AGENT.md",
@@ -47,6 +48,12 @@ REQUIRED_PHRASES = {
         "policy ownership—not fraud",
         "1994–1996",
         "not a state-of-the-art claim",
+    ),
+    "docs/PROVIDER_BENCHMARK.md": (
+        "not a future period",
+        "total reimbursement alone",
+        "label process is not documented",
+        "Within-band ROC-AUC",
     ),
     "docs/INDEPENDENT_AUDIT_AGENT.md": (
         "not a third-party audit",

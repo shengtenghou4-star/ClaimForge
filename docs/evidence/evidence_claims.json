@@ -10,9 +10,15 @@
     },
     {
       "id": "historical-fraud-ranking",
-      "evidence": "FraudOracle motor claims from 1994–1996 with expanding-window tests, fixed model specifications, bootstrap intervals, capacity curves, calibration, drift, seed stability, and missingness stress.",
-      "supported_wording": "Historical public-data evidence of chronological fraud-ranking signal and robustness under the tested conditions.",
-      "not_established": "Transfer to modern fraud patterns, another insurer, another jurisdiction, a live investigation policy, or state-of-the-art performance."
+      "evidence": "FraudOracle motor claims from 1994–1996 with expanding-window tests, fixed model specifications, bootstrap intervals, capacity curves, calibration, drift, seed stability, missingness stress, a label-coverage table by year and month, and a calendar-field attribution on the 1996 holdout.",
+      "supported_wording": "Historical public-data evidence of chronological fraud-ranking signal and robustness under the tested conditions; gradient boosting without calendar-position fields, chosen on 1994–1995 and scored on 1996 once, reached ROC-AUC 0.783 and 2.68× top-decile lift versus 0.757 and 2.11× for Extra Trees.",
+      "not_established": "Transfer to modern fraud patterns, another insurer, another jurisdiction, a live investigation policy, state-of-the-art performance, the cause of the label-quiet months, or performance on fully labeled data."
+    },
+    {
+      "id": "provider-fraud-ranking",
+      "evidence": "Public Medicare-style claims for one benefit year: 5,410 providers with provider-level labels, 72 label-free provider features, a stratified provider holdout scored once after the specification was frozen, a total-reimbursement baseline, within-size-band ROC-AUC, and paired bootstrap intervals.",
+      "supported_wording": "Provider-level fraud ranking against published labels on unseen providers: ROC-AUC 0.957 and 7.51× top-decile lift, with within-band ROC-AUC 0.807 versus 0.652 for ranking by total reimbursement.",
+      "not_established": "Performance on a future period, the meaning of the undocumented labels, claim-level detection, real recoveries, or carrier performance."
     },
     {
       "id": "coil-cross-task-benchmark",

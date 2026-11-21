@@ -85,7 +85,7 @@ jobs:
           def close(actual, expected, tolerance=1e-9):
               assert abs(float(actual) - float(expected)) <= tolerance, (actual, expected)
 
-          assert generated["validation_version"] == locked["validation_version"] == "2.0"
+          assert generated["validation_version"] == locked["validation_version"] == "2.1"
           assert len(generated["motor_claims"]["temporal_splits"]) == 2
           assert len(generated["motor_claims"]["robustness"]["seed_stability"]["runs"]) == 5
           assert len(generated["motor_claims"]["robustness"]["missingness_stress"]) == 4
@@ -111,8 +111,14 @@ jobs:
           baseline = locked["motor_claims"]["final_holdout_baselines"]
           logistic = latest_models["balanced_logistic"]
           logistic_top_ten = next(row for row in logistic["capacity_curve"] if row["fraction"] == 0.10)
-          close(logistic["roc_auc"], baseline["balanced_logistic"]["roc_auc"])
-          close(logistic["average_precision"], baseline["balanced_logistic"]["average_precision"])
+          # The liblinear solver moves in the sixth decimal across library builds, so the
+          # transparent baseline is locked to 1e-4 rather than 1e-9.
+          close(logistic["roc_auc"], baseline["balanced_logistic"]["roc_auc"], tolerance=1e-4)
+          close(
+              logistic["average_precision"],
+              baseline["balanced_logistic"]["average_precision"],
+              tolerance=1e-4,
+          )
           assert logistic_top_ten["positives_found"] == baseline["balanced_logistic"]["positives_found"] == 30
           close(logistic_top_ten["lift_vs_random"], baseline["balanced_logistic"]["lift_vs_random"])
 
@@ -121,6 +127,28 @@ jobs:
           assert extra_top_ten["positives_found"] == baseline["extra_trees"]["positives_found"] == 45
           assert baseline["perfect_ordering_upper_bound"]["positives_found"] == 213
           close(baseline["perfect_ordering_upper_bound"]["lift"], 10.0)
+
+          champion_locked = locked["motor_claims"]["champion"]
+          champion_name = champion_locked["model"]
+          assert champion_name == "gradient_boosting_no_calendar"
+          for index, locked_split in enumerate(champion_locked["expanding_window_tests"]):
+              model = generated["motor_claims"]["temporal_splits"][index]["models"][champion_name]
+              top_ten = next(row for row in model["capacity_curve"] if row["fraction"] == 0.10)
+              close(model["roc_auc"], locked_split["roc_auc"], tolerance=0.005)
+              close(model["average_precision"], locked_split["average_precision"], tolerance=0.01)
+              assert abs(top_ten["positives_found"] - locked_split["top_10_positives_found"]) <= 3
+          assert latest_models[champion_name]["roc_auc"] > extra["roc_auc"]
+
+          generated_calendar = generated["motor_claims"]["calendar_diagnostics"]
+          locked_calendar = locked["motor_claims"]["calendar_diagnostics"]
+          assert generated_calendar["label_quiet_months"] == locked_calendar["label_quiet_months"]
+          assert generated_calendar["label_quiet_rows"] == locked_calendar["label_quiet_rows"] == 1240
+          assert generated_calendar["label_quiet_positives"] == locked_calendar["label_quiet_positives"] == 3
+          for year, locked_year in locked["motor_claims"]["label_coverage"]["years"].items():
+              generated_year = generated["motor_claims"]["label_coverage"]["years"][year]
+              assert generated_year["quiet_months"] == locked_year["quiet_months"]
+              assert generated_year["quiet_rows"] == locked_year["quiet_rows"]
+              assert generated_year["quiet_positives"] == locked_year["quiet_positives"]
 
           stability = generated["motor_claims"]["robustness"]["seed_stability"]
           close(stability["roc_auc"]["std"], locked["motor_claims"]["five_seed_stability"]["roc_auc_std"])

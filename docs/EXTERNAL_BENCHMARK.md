@@ -15,6 +15,14 @@ On the 4,083-claim 1996 holdout, fraud prevalence was 5.22%. Reviewing the highe
 
 At a tighter 5% review capacity, Extra Trees found 29 fraud labels, captured 13.6% of all holdout fraud, and achieved 2.73× lift over random ordering.
 
+### Later addition: gradient boosting without calendar fields
+
+| Model | ROC-AUC | 95% bootstrap CI | PR-AUC | Brier | Top 10% precision | Top 10% fraud capture | Lift vs random |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Gradient boosting, no calendar fields | 0.783 | 0.764–0.806 | 0.157 | 0.046 | 14.0% | 26.8% | 2.68× |
+
+This model drops the six calendar-position fields and uses histogram gradient boosting with native categorical handling. Its specification was chosen on 1994–1995 chronological folds and frozen before 1996 was scored. It found 57 of 213 fraud labels in the top 408 claims and 32 in the top 204. The entry was computed locally from the checksum-verified file; the two rows above were reproduced exactly in the same run. [Validation Suite](VALIDATION_SUITE.md) explains why the calendar fields were removed.
+
 These figures are ranking evidence, not a dollar-savings claim.
 
 ## Source and locked provenance
