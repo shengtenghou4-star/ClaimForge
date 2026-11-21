@@ -9,11 +9,16 @@ Because the claims cover a single year, the holdout is a set of unseen providers
 future period. A one-line rule that ranks providers by total reimbursement is reported next
 to the model, together with a within-size-band ROC-AUC that only compares providers of
 similar billing size.
+
+Patient sex and race are deliberately not used: ranking providers for investigation on the
+demographics of the patients they serve is not defensible, whatever it does to accuracy.
 """
 
 from __future__ import annotations
 
 import hashlib
+import warnings
+from collections import Counter
 from collections.abc import Iterable, Sequence
 from pathlib import Path
 from typing import Any
@@ -151,8 +156,6 @@ def _prepare_claims(claims: pd.DataFrame, beneficiaries: pd.DataFrame) -> pd.Dat
     people = beneficiaries.copy()
     people["birth"] = _dates(people["DOB"])
     people["bene_dead"] = people["DOD"].notna().astype(float)
-    people["bene_female"] = (people["Gender"] == 2).astype(float)
-    people["bene_race_1"] = (people["Race"] == 1).astype(float)
     people["bene_renal"] = (people["RenalDiseaseIndicator"].astype(str) == "Y").astype(float)
     for column in CHRONIC_COLUMNS:
         people[column] = (people[column] == 1).astype(float)
@@ -164,8 +167,6 @@ def _prepare_claims(claims: pd.DataFrame, beneficiaries: pd.DataFrame) -> pd.Dat
         "BeneID",
         "birth",
         "bene_dead",
-        "bene_female",
-        "bene_race_1",
         "bene_renal",
         "bene_chronic_count",
         "bene_part_year",
@@ -284,8 +285,6 @@ def provider_features(
 
     out["mix_age_mean"] = grouped["bene_age"].mean()
     out["mix_dead_share"] = grouped["bene_dead"].mean()
-    out["mix_female_share"] = grouped["bene_female"].mean()
-    out["mix_race_1_share"] = grouped["bene_race_1"].mean()
     out["mix_renal_share"] = grouped["bene_renal"].mean()
     out["mix_chronic_count_mean"] = grouped["bene_chronic_count"].mean()
     out["mix_part_year_share"] = grouped["bene_part_year"].mean()
@@ -309,6 +308,218 @@ def provider_features(
 
 def size_columns(columns: Iterable[str]) -> list[str]:
     return [column for column in columns if column.startswith("size_")]
+
+
+_CHRONIC_LABELS = {
+    "alzheimer": "Alzheimer's",
+    "heartfailure": "heart failure",
+    "kidneydisease": "kidney disease",
+    "cancer": "cancer",
+    "obstrpulmonary": "obstructive pulmonary disease",
+    "depression": "depression",
+    "diabetes": "diabetes",
+    "ischemicheart": "ischemic heart disease",
+    "osteoporasis": "osteoporosis",
+    "rheumatoidarthritis": "rheumatoid arthritis",
+    "stroke": "stroke",
+}
+# Plain-language name and display unit for every provider feature.
+FEATURE_LABELS: dict[str, tuple[str, str]] = {
+    "size_claims": ("Claims filed", "count"),
+    "size_inpatient_claims": ("Inpatient claims", "count"),
+    "size_outpatient_claims": ("Outpatient claims", "count"),
+    "size_total_reimbursed": ("Total reimbursed", "money"),
+    "size_total_deductible": ("Total deductible paid", "money"),
+    "size_beneficiaries": ("Patients", "count"),
+    "size_attending_physicians": ("Attending physicians", "count"),
+    "size_operating_physicians": ("Operating physicians", "count"),
+    "size_other_physicians": ("Other physicians listed", "count"),
+    "size_distinct_primary_diagnoses": ("Distinct primary diagnoses", "count"),
+    "size_distinct_drg": ("Distinct inpatient diagnosis groups", "count"),
+    "size_states": ("States served", "count"),
+    "size_counties": ("Counties served", "count"),
+    "size_active_months": ("Months with claims", "count"),
+    "size_total_claim_days": ("Total claim days", "count"),
+    "rate_inpatient_share": ("Inpatient share of claims", "share"),
+    "rate_claims_per_beneficiary": ("Claims per patient", "ratio"),
+    "rate_max_claims_per_beneficiary": ("Most claims for one patient", "count"),
+    "rate_claims_per_attending": ("Claims per attending physician", "ratio"),
+    "rate_claims_per_active_month": ("Claims per active month", "ratio"),
+    "rate_reimbursed_mean": ("Average reimbursement per claim", "money"),
+    "rate_reimbursed_median": ("Median reimbursement per claim", "money"),
+    "rate_reimbursed_std": ("Spread of reimbursement per claim", "money"),
+    "rate_reimbursed_max": ("Largest single reimbursement", "money"),
+    "rate_reimbursed_p90": ("90th-percentile reimbursement", "money"),
+    "rate_inpatient_reimbursed_mean": ("Average inpatient reimbursement", "money"),
+    "rate_outpatient_reimbursed_mean": ("Average outpatient reimbursement", "money"),
+    "rate_deductible_mean": ("Average deductible per claim", "money"),
+    "rate_deductible_missing": ("Claims with no deductible recorded", "share"),
+    "rate_claim_days_mean": ("Average claim length", "days"),
+    "rate_claim_days_max": ("Longest claim", "days"),
+    "rate_outpatient_multi_day": ("Outpatient claims spanning several days", "share"),
+    "rate_stay_days_mean": ("Average inpatient stay", "days"),
+    "rate_diagnoses_per_claim": ("Diagnoses per claim", "ratio"),
+    "rate_procedures_per_claim": ("Procedures per claim", "ratio"),
+    "rate_any_procedure": ("Claims with a procedure", "share"),
+    "rate_distinct_diagnoses_per_claim": ("Distinct primary diagnoses per claim", "ratio"),
+    "rate_top_diagnosis_share": ("Claims with the most common diagnosis", "share"),
+    "rate_top_beneficiary_share": ("Claims from the busiest patient", "share"),
+    "rate_top_attending_share": ("Claims from the busiest physician", "share"),
+    "rate_top_state_share": ("Claims from the main state", "share"),
+    "rate_admit_diagnosis_present": ("Claims with an admission diagnosis", "share"),
+    "rate_has_operating": ("Claims with an operating physician", "share"),
+    "rate_has_other": ("Claims listing another physician", "share"),
+    "rate_attending_missing": ("Claims without an attending physician", "share"),
+    "rate_attending_is_operating": ("Claims where attending and operating physician match", "share"),
+    "rate_weekend_start": ("Claims starting on a weekend", "share"),
+    "rate_monthly_variation": ("Month-to-month variation in claims", "ratio"),
+    "rate_duplicate_claims": ("Duplicate-looking claims", "share"),
+    "mix_age_mean": ("Average patient age", "years"),
+    "mix_dead_share": ("Claims for patients who died", "share"),
+    "mix_renal_share": ("Claims for patients with end-stage renal disease", "share"),
+    "mix_chronic_count_mean": ("Chronic conditions per patient", "ratio"),
+    "mix_part_year_share": ("Claims for part-year enrollees", "share"),
+    "mix_annual_inpatient_reimbursed_mean": ("Patients' annual inpatient reimbursement", "money"),
+    "mix_annual_outpatient_reimbursed_mean": ("Patients' annual outpatient reimbursement", "money"),
+    **{
+        f"mix_{key}": (f"Claims for patients with {label}", "share")
+        for key, label in _CHRONIC_LABELS.items()
+    },
+    "net_beneficiary_provider_count_mean": ("Providers seen by its patients", "ratio"),
+    "net_attending_provider_count_mean": ("Providers its physicians bill for", "ratio"),
+    "net_exclusive_beneficiary_share": ("Claims from patients seen nowhere else", "share"),
+}
+
+
+def format_value(feature: str, value: float) -> str:
+    """Render a feature value in the unit a reviewer would use."""
+    if value is None or (isinstance(value, float) and np.isnan(value)):
+        return "n/a"
+    kind = FEATURE_LABELS.get(feature, (feature, "ratio"))[1]
+    if kind == "share":
+        return f"{value:.0%}" if value >= 0.1 or value == 0 else f"{value:.1%}"
+    if kind == "money":
+        return f"${value:,.0f}"
+    if kind == "count":
+        return f"{value:,.0f}"
+    if kind == "days":
+        return f"{value:.0f} days" if float(value).is_integer() else f"{value:.1f} days"
+    if kind == "years":
+        return f"{value:.0f} years"
+    return f"{value:.2f}"
+
+
+def size_band_edges(size: np.ndarray, bands: int = SIZE_BANDS) -> np.ndarray:
+    """Interior cut points that split ``size`` into equal-count bands."""
+    return np.quantile(np.asarray(size, dtype=float), np.linspace(0, 1, bands + 1)[1:-1])
+
+
+def assign_size_band(size: np.ndarray, edges: np.ndarray) -> np.ndarray:
+    """Zero-based band index for each value, using cut points from ``size_band_edges``."""
+    return np.searchsorted(edges, np.asarray(size, dtype=float), side="right")
+
+
+def peer_reference(features: pd.DataFrame, target: np.ndarray, edges: np.ndarray) -> np.ndarray:
+    """Median of every feature among providers not labelled fraud, per size band."""
+    band = assign_size_band(features[SIZE_RULE_FEATURE].to_numpy(), edges)
+    values = features.to_numpy(dtype=float)
+    reference = np.full((len(edges) + 1, values.shape[1]), np.nan)
+    for index in range(len(edges) + 1):
+        rows = values[(band == index) & (np.asarray(target) == 0)]
+        if len(rows):
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore", RuntimeWarning)
+                reference[index] = np.nanmedian(rows, axis=0)
+    return reference
+
+
+def review_reasons(
+    model: Any,
+    rows: pd.DataFrame,
+    reference: np.ndarray,
+    edges: np.ndarray,
+    top_n: int = 3,
+    minimum_drop: float = 0.01,
+) -> list[dict[str, Any]]:
+    """Explain each score by the figures that most separate a provider from its peers.
+
+    For every feature, the provider's value is replaced by the median of providers not
+    labelled fraud in the same size band, and the fall in the model's score is recorded.
+    The features with the largest falls (at least ``minimum_drop``) are the reasons.
+    """
+    values = rows.to_numpy(dtype=float)
+    base = model.predict_proba(rows)[:, 1]
+    bands = assign_size_band(rows[SIZE_RULE_FEATURE].to_numpy(), edges)
+    positions = np.arange(values.shape[1])
+    explained = []
+    for row in range(len(rows)):
+        typical = reference[bands[row]]
+        trial = np.repeat(values[row : row + 1], values.shape[1], axis=0)
+        replacement = np.where(np.isnan(typical), values[row], typical)
+        trial[positions, positions] = replacement
+        changed = model.predict_proba(pd.DataFrame(trial, columns=rows.columns))[:, 1]
+        drops = base[row] - changed
+        order = np.argsort(-drops, kind="stable")
+        reasons = []
+        for column in order[:top_n]:
+            if drops[column] < minimum_drop:
+                break
+            feature = rows.columns[column]
+            reasons.append(
+                {
+                    "feature": feature,
+                    "label": FEATURE_LABELS.get(feature, (feature, "ratio"))[0],
+                    "value": float(values[row, column]),
+                    "typical_for_size": float(typical[column]),
+                    "value_text": format_value(feature, float(values[row, column])),
+                    "typical_text": format_value(feature, float(typical[column])),
+                    "score_drop": float(drops[column]),
+                }
+            )
+        explained.append(
+            {
+                "provider": str(rows.index[row]),
+                "score": float(base[row]),
+                "size_band": int(bands[row]) + 1,
+                "reasons": reasons,
+            }
+        )
+    return explained
+
+
+def summarize_reasons(
+    explained: list[dict[str, Any]],
+    labels: np.ndarray,
+    in_size_rule_queue: np.ndarray,
+    dropped_labels: np.ndarray,
+    examples: int = 5,
+) -> dict[str, Any]:
+    """Count reasons across the model's queue and compare it with the size rule's queue.
+
+    ``in_size_rule_queue`` marks queue members that ranking by total reimbursement would also
+    review; ``dropped_labels`` are the labels of providers that rule would review but the model
+    does not. Examples are the highest-scored providers the size rule would have missed.
+    """
+    first = Counter(item["reasons"][0]["label"] for item in explained if item["reasons"])
+    anywhere = Counter(reason["label"] for item in explained for reason in item["reasons"])
+    added = [
+        {**item, "fraud_labelled": bool(label)}
+        for item, label, shared in zip(explained, labels, in_size_rule_queue, strict=True)
+        if not shared
+    ]
+    return {
+        "queue": len(explained),
+        "with_reasons": sum(1 for item in explained if item["reasons"]),
+        "first_reason_counts": dict(first.most_common(8)),
+        "top_three_reason_counts": dict(anywhere.most_common(8)),
+        "added_beyond_size_rule": len(added),
+        "added_fraud_labelled": sum(item["fraud_labelled"] for item in added),
+        "dropped_from_size_rule": int(len(dropped_labels)),
+        "dropped_fraud_labelled": int(np.sum(dropped_labels)),
+        "examples_added_beyond_size_rule": sorted(added, key=lambda item: -item["score"])[
+            :examples
+        ],
+    }
 
 
 def split_providers(
@@ -509,9 +720,20 @@ def run_benchmark(
     starts = _dates(claims["ClaimStartDt"])
     capacity = capacity_curve(y_hold, size, [0.10])[0]["capacity"]
     ceiling_lift = min(int(y_hold.sum()), capacity) / capacity / y_hold.mean()
+    edges = size_band_edges(x_dev[SIZE_RULE_FEATURE].to_numpy())
+    queue = np.argsort(-scores[CHAMPION], kind="stable")[:capacity]
+    rule_queue = np.argsort(-size, kind="stable")[:capacity]
+    in_rule_queue = np.isin(queue, rule_queue)
+    dropped = np.setdiff1d(rule_queue, queue)
+    explained = review_reasons(
+        fitted[CHAMPION][0],
+        x_hold.iloc[queue],
+        peer_reference(x_dev, y_dev, edges),
+        edges,
+    )
     return {
         "benchmark": "medicare_style_provider_fraud_ranking",
-        "benchmark_version": "1.0",
+        "benchmark_version": "1.1",
         "provenance": {
             "source": SOURCE_URL,
             "public_mirrors_checked": list(PUBLIC_MIRRORS),
@@ -543,6 +765,7 @@ def run_benchmark(
             "holdout_fraud_providers": int(y_hold.sum()),
             "feature_count": int(features.shape[1]),
             "size_feature_count": len(size_only),
+            "excluded_patient_demographics": ["patient sex", "patient race"],
             "champion": CHAMPION,
             "champion_parameters": MODEL_PARAMETERS,
             "selection": (
@@ -561,5 +784,14 @@ def run_benchmark(
             "paired_bootstrap_champion_vs_size_rule": bootstrap_holdout(
                 y_hold, scores[CHAMPION], scores[SIZE_RULE], size, bootstrap_repetitions
             ),
+            "review_reasons": {
+                "method": (
+                    "For each provider in the top-10% queue, every feature is replaced by the "
+                    "median of development providers not labelled fraud in the same "
+                    "total-reimbursement band; reasons are the replacements that lower the "
+                    "score most (at least 0.01)."
+                ),
+                **summarize_reasons(explained, y_hold[queue], in_rule_queue, y_hold[dropped]),
+            },
         },
     }

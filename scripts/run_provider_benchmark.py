@@ -74,6 +74,25 @@ def render_report(results: dict[str, Any]) -> str:
             f"{model['within_size_band_roc_auc']:.3f} | {row['positives_found']} of "
             f"{row['capacity']} | {row['lift_vs_random']:.2f}× |"
         )
+    reasons = results["holdout"]["review_reasons"]
+    lines += [
+        "",
+        f"Of the model's {reasons['queue']} top-ranked providers, {reasons['added_beyond_size_rule']} "
+        "would not be reviewed when ranking by total reimbursement; "
+        f"{reasons['added_fraud_labelled']} of them are fraud-labelled. The "
+        f"{reasons['dropped_from_size_rule']} providers that rule would review instead include "
+        f"{reasons['dropped_fraud_labelled']} fraud-labelled.",
+        "",
+        "Most common first reason in the queue: "
+        + ", ".join(f"{label} ({count})" for label, count in reasons["first_reason_counts"].items()),
+    ]
+    for example in reasons["examples_added_beyond_size_rule"]:
+        status = "fraud-labelled" if example["fraud_labelled"] else "not labelled"
+        detail = "; ".join(
+            f"{item['label']} {item['value_text']} vs {item['typical_text']} typical"
+            for item in example["reasons"]
+        )
+        lines.append(f"- {example['provider']} (score {example['score']:.2f}, {status}): {detail}")
     lines += [
         "",
         "Within-band ROC-AUC compares only providers in the same total-reimbursement decile.",

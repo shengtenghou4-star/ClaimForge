@@ -9,7 +9,8 @@ Use the shortest version that fits the context. Every statement below is tied to
 - Built an insurance claims decision prototype that converts fraud probabilities into capacity-constrained investigation queues, persistent case workflows, append-only evidence controls, and conservative adjudication feedback.
 - Evaluated fraud ranking on 15,420 historical motor claims from 1994–1996 using two chronological tests: ROC-AUC **0.739** for 1994→1995 and **0.757** for 1994–1995→1996, with **2.11×** top-decile lift on the final holdout.
 - Benchmarked the 1996 holdout against random ordering and balanced logistic: Extra Trees found **45** fraud labels in 408 reviews versus about **21** randomly and **30** for logistic.
-- Ranked 5,410 healthcare providers from 558,211 Medicare-style claims using 72 label-free provider features; on 1,623 held-out providers the model reached ROC-AUC **0.957** and found **114 of 152** fraud-labelled providers in the top 10% (**7.51×** random), and beat a billing-size rule among providers of similar size (within-band ROC-AUC **0.807** versus **0.652**).
+- Ranked 5,410 healthcare providers from 558,211 Medicare-style claims using 70 label-free provider features (no patient sex or race); on 1,623 held-out providers the model reached ROC-AUC **0.958** and found **112 of 152** fraud-labelled providers in the top 10% (**7.38×** random), and beat a billing-size rule among providers of similar size (within-band ROC-AUC **0.808** versus **0.652**).
+- Found that FraudOracle's fraud labels arrive in month blocks that move between years, showed that one year-month field inflates random-split ROC-AUC from 0.83 to 0.88, removed the leaking calendar fields, and raised the honest 1996 result to ROC-AUC **0.783** and **57** fraud labels in 408 reviews (**2.68×**).
 - Added bootstrap uncertainty, probability calibration, score drift, five-seed stability, subgroup diagnostics, and simulated missing-data stress; AUC standard deviation was **0.0021**, and AUC remained **0.710** after 20% random feature-cell masking.
 
 ### Machine Learning Engineering
@@ -44,6 +45,8 @@ Use the shortest version that fits the context. Every statement below is tied to
 - Why can ROC-AUC improve while probability calibration remains poor?
 - Why does the 2.11× lift remain useful even though the theoretical top-decile ceiling is 10×?
 - Total reimbursement alone reaches ROC-AUC 0.944 on the provider data. What does the model add, and how does within-band ROC-AUC show it?
+- How did you find the calendar leak, and why does a random split overstate this dataset?
+- Why were patient sex and race removed even though accuracy did not need them removed?
 - Why did balanced logistic lead COIL ranking while Extra Trees led calibration?
 - Why is COIL's 120-of-238 result directly comparable to the original challenge but irrelevant to fraud validation?
 - What does the second future-year test add beyond one 1996 holdout?

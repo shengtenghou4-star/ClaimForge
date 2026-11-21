@@ -54,6 +54,8 @@ REQUIRED_PHRASES = {
         "total reimbursement alone",
         "label process is not documented",
         "Within-band ROC-AUC",
+        "Patient sex and race are not used",
+        "scored a second time",
     ),
     "docs/INDEPENDENT_AUDIT_AGENT.md": (
         "not a third-party audit",

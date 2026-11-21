@@ -1,6 +1,6 @@
 {
   "benchmark": "medicare_style_provider_fraud_ranking",
-  "benchmark_version": "1.0",
+  "benchmark_version": "1.1",
   "dataset": {
     "beneficiaries": 138556,
     "claim_start_range": [
@@ -17,8 +17,8 @@
   "development_cross_validation": {
     "folds": 5,
     "repeats": 3,
-    "roc_auc_mean": 0.9489218688885926,
-    "top_10_lift_mean": 7.000104348344588
+    "roc_auc_mean": 0.9488760633334485,
+    "top_10_lift_mean": 7.047148060363033
   },
   "environment": {
     "numpy": "2.5.3",
@@ -26,11 +26,11 @@
     "python": "3.13.18",
     "scikit_learn": "1.9.1"
   },
-  "generated_at": "2026-11-21T17:30:55.280029+00:00",
+  "generated_at": "2026-11-21T18:26:32.204628+00:00",
   "holdout": {
     "models": {
       "gradient_boosting_all_features": {
-        "average_precision": 0.7826609391511661,
+        "average_precision": 0.7843212224957545,
         "capacity_curve": [
           {
             "capacity": 16,
@@ -49,30 +49,30 @@
           {
             "capacity": 81,
             "fraction": 0.05,
-            "lift_vs_random": 8.963937621832358,
-            "positive_capture": 0.4473684210526316,
-            "positives_found": 68
+            "lift_vs_random": 9.09576023391813,
+            "positive_capture": 0.45394736842105265,
+            "positives_found": 69
           },
           {
             "capacity": 162,
             "fraction": 0.1,
-            "lift_vs_random": 7.513888888888889,
-            "positive_capture": 0.75,
-            "positives_found": 114
+            "lift_vs_random": 7.382066276803119,
+            "positive_capture": 0.7368421052631579,
+            "positives_found": 112
           },
           {
             "capacity": 325,
             "fraction": 0.2,
-            "lift_vs_random": 4.566740890688259,
-            "positive_capture": 0.9144736842105263,
-            "positives_found": 139
+            "lift_vs_random": 4.533886639676114,
+            "positive_capture": 0.9078947368421053,
+            "positives_found": 138
           },
           {
             "capacity": 487,
             "fraction": 0.3,
-            "lift_vs_random": 3.1791716200151305,
-            "positive_capture": 0.9539473684210527,
-            "positives_found": 145
+            "lift_vs_random": 3.1572462984977845,
+            "positive_capture": 0.9473684210526315,
+            "positives_found": 144
           },
           {
             "capacity": 812,
@@ -82,8 +82,8 @@
             "positives_found": 150
           }
         ],
-        "roc_auc": 0.9574626999177073,
-        "within_size_band_roc_auc": 0.8066646424776074
+        "roc_auc": 0.9575745107159469,
+        "within_size_band_roc_auc": 0.8078032488234401
       },
       "gradient_boosting_size_features": {
         "average_precision": 0.7380827246045737,
@@ -142,7 +142,7 @@
         "within_size_band_roc_auc": 0.6925762866251708
       },
       "logistic_all_features": {
-        "average_precision": 0.7101330615329616,
+        "average_precision": 0.7108091736783021,
         "capacity_curve": [
           {
             "capacity": 16,
@@ -168,9 +168,9 @@
           {
             "capacity": 162,
             "fraction": 0.1,
-            "lift_vs_random": 6.854775828460039,
-            "positive_capture": 0.6842105263157895,
-            "positives_found": 104
+            "lift_vs_random": 6.788864522417155,
+            "positive_capture": 0.6776315789473685,
+            "positives_found": 103
           },
           {
             "capacity": 325,
@@ -194,8 +194,8 @@
             "positives_found": 150
           }
         ],
-        "roc_auc": 0.9506556585208773,
-        "within_size_band_roc_auc": 0.7518597236981934
+        "roc_auc": 0.950798776342624,
+        "within_size_band_roc_auc": 0.7529224229543039
       },
       "rank_by_total_reimbursed": {
         "average_precision": 0.7056227978301639,
@@ -258,15 +258,15 @@
       "repetitions": 2000,
       "roc_auc": {
         "95_ci": [
-          0.9393205464185975,
-          0.9721438561461166
+          0.9393958543983821,
+          0.9724274616201475
         ],
         "share_not_above_zero": 0.0
       },
       "roc_auc_gain_vs_size_rule": {
         "95_ci": [
-          0.004791403201156885,
-          0.021911435952522037
+          0.004780822039753749,
+          0.022062452976085178
         ],
         "share_not_above_zero": 0.001
       },
@@ -275,22 +275,228 @@
           2.0,
           19.0
         ],
-        "share_not_above_zero": 0.0075
+        "share_not_above_zero": 0.008
       },
       "top_10_lift": {
         "95_ci": [
-          6.657067711060099,
-          8.13606157579529
+          6.737574919898726,
+          8.12117641308094
         ],
         "share_not_above_zero": 0.0
       },
       "within_band_auc_gain_vs_size_rule": {
         "95_ci": [
-          0.08864017216354814,
-          0.2063611178335007
+          0.08791630735189387,
+          0.20536065091120434
         ],
         "share_not_above_zero": 0.0
       }
+    },
+    "review_reasons": {
+      "added_beyond_size_rule": 37,
+      "added_fraud_labelled": 19,
+      "dropped_fraud_labelled": 8,
+      "dropped_from_size_rule": 37,
+      "examples_added_beyond_size_rule": [
+        {
+          "fraud_labelled": true,
+          "provider": "PRV55897",
+          "reasons": [
+            {
+              "feature": "rate_inpatient_reimbursed_mean",
+              "label": "Average inpatient reimbursement",
+              "score_drop": 0.11173243823637935,
+              "typical_for_size": 9765.853658536585,
+              "typical_text": "$9,766",
+              "value": 15888.888888888889,
+              "value_text": "$15,889"
+            },
+            {
+              "feature": "rate_claims_per_beneficiary",
+              "label": "Claims per patient",
+              "score_drop": 0.09766244254488099,
+              "typical_for_size": 1.1706586826347305,
+              "typical_text": "1.17",
+              "value": 2.6777777777777776,
+              "value_text": "2.68"
+            },
+            {
+              "feature": "rate_max_claims_per_beneficiary",
+              "label": "Most claims for one patient",
+              "score_drop": 0.06275308152175985,
+              "typical_for_size": 4.0,
+              "typical_text": "4",
+              "value": 17.0,
+              "value_text": "17"
+            }
+          ],
+          "score": 0.8365201732862111,
+          "size_band": 10
+        },
+        {
+          "fraud_labelled": false,
+          "provider": "PRV52302",
+          "reasons": [
+            {
+              "feature": "rate_claim_days_max",
+              "label": "Longest claim",
+              "score_drop": 0.5988841916136168,
+              "typical_for_size": 21.0,
+              "typical_text": "21 days",
+              "value": 22.0,
+              "value_text": "22 days"
+            },
+            {
+              "feature": "rate_inpatient_reimbursed_mean",
+              "label": "Average inpatient reimbursement",
+              "score_drop": 0.20372546731748054,
+              "typical_for_size": 9892.045454545456,
+              "typical_text": "$9,892",
+              "value": 11545.454545454546,
+              "value_text": "$11,545"
+            },
+            {
+              "feature": "rate_reimbursed_max",
+              "label": "Largest single reimbursement",
+              "score_drop": 0.09240166253410542,
+              "typical_for_size": 29000.0,
+              "typical_text": "$29,000",
+              "value": 57000.0,
+              "value_text": "$57,000"
+            }
+          ],
+          "score": 0.6893960083389399,
+          "size_band": 9
+        },
+        {
+          "fraud_labelled": false,
+          "provider": "PRV55732",
+          "reasons": [
+            {
+              "feature": "rate_claim_days_max",
+              "label": "Longest claim",
+              "score_drop": 0.5063866474253425,
+              "typical_for_size": 21.0,
+              "typical_text": "21 days",
+              "value": 22.0,
+              "value_text": "22 days"
+            },
+            {
+              "feature": "rate_inpatient_reimbursed_mean",
+              "label": "Average inpatient reimbursement",
+              "score_drop": 0.15881079910775087,
+              "typical_for_size": 9892.045454545456,
+              "typical_text": "$9,892",
+              "value": 12833.333333333334,
+              "value_text": "$12,833"
+            },
+            {
+              "feature": "rate_reimbursed_max",
+              "label": "Largest single reimbursement",
+              "score_drop": 0.10699837763900799,
+              "typical_for_size": 29000.0,
+              "typical_text": "$29,000",
+              "value": 54000.0,
+              "value_text": "$54,000"
+            }
+          ],
+          "score": 0.6760562694411976,
+          "size_band": 9
+        },
+        {
+          "fraud_labelled": true,
+          "provider": "PRV51584",
+          "reasons": [
+            {
+              "feature": "rate_claim_days_max",
+              "label": "Longest claim",
+              "score_drop": 0.5684708284410457,
+              "typical_for_size": 21.0,
+              "typical_text": "21 days",
+              "value": 36.0,
+              "value_text": "36 days"
+            },
+            {
+              "feature": "rate_inpatient_reimbursed_mean",
+              "label": "Average inpatient reimbursement",
+              "score_drop": 0.19448842644318598,
+              "typical_for_size": 9892.045454545456,
+              "typical_text": "$9,892",
+              "value": 12230.76923076923,
+              "value_text": "$12,231"
+            },
+            {
+              "feature": "rate_reimbursed_max",
+              "label": "Largest single reimbursement",
+              "score_drop": 0.11972890265077363,
+              "typical_for_size": 29000.0,
+              "typical_text": "$29,000",
+              "value": 57000.0,
+              "value_text": "$57,000"
+            }
+          ],
+          "score": 0.6625538942727653,
+          "size_band": 9
+        },
+        {
+          "fraud_labelled": true,
+          "provider": "PRV53245",
+          "reasons": [
+            {
+              "feature": "rate_claim_days_max",
+              "label": "Longest claim",
+              "score_drop": 0.42078858743829833,
+              "typical_for_size": 21.0,
+              "typical_text": "21 days",
+              "value": 36.0,
+              "value_text": "36 days"
+            },
+            {
+              "feature": "rate_claims_per_beneficiary",
+              "label": "Claims per patient",
+              "score_drop": 0.10287529464881162,
+              "typical_for_size": 1.1348484848484848,
+              "typical_text": "1.13",
+              "value": 1.3773584905660377,
+              "value_text": "1.38"
+            },
+            {
+              "feature": "rate_inpatient_reimbursed_mean",
+              "label": "Average inpatient reimbursement",
+              "score_drop": 0.06294435479701055,
+              "typical_for_size": 9892.045454545456,
+              "typical_text": "$9,892",
+              "value": 11000.0,
+              "value_text": "$11,000"
+            }
+          ],
+          "score": 0.6546050160910858,
+          "size_band": 9
+        }
+      ],
+      "first_reason_counts": {
+        "Average inpatient reimbursement": 20,
+        "Claims filed": 18,
+        "Claims per patient": 14,
+        "Inpatient claims": 31,
+        "Largest single reimbursement": 15,
+        "Longest claim": 35,
+        "Most claims for one patient": 3,
+        "Total reimbursed": 17
+      },
+      "method": "For each provider in the top-10% queue, every feature is replaced by the median of development providers not labelled fraud in the same total-reimbursement band; reasons are the replacements that lower the score most (at least 0.01).",
+      "queue": 162,
+      "top_three_reason_counts": {
+        "Average inpatient reimbursement": 60,
+        "Claims filed": 24,
+        "Claims per patient": 46,
+        "Inpatient claims": 33,
+        "Largest single reimbursement": 73,
+        "Longest claim": 54,
+        "Most claims for one patient": 12,
+        "Total reimbursed": 79
+      },
+      "with_reasons": 160
     },
     "top_10_ceiling_lift": 10.018518518518519
   },
@@ -307,7 +513,11 @@
     },
     "development_fraud_providers": 354,
     "development_providers": 3787,
-    "feature_count": 72,
+    "excluded_patient_demographics": [
+      "patient sex",
+      "patient race"
+    ],
+    "feature_count": 70,
     "forward_in_time": false,
     "holdout_fraction": 0.3,
     "holdout_fraud_providers": 152,
@@ -336,5 +546,21 @@
     },
     "source": "https://www.kaggle.com/datasets/rohitrox/healthcare-provider-fraud-detection-analysis"
   },
-  "run_context": "Computed locally from checksum-verified copies of the public files. The Provider Benchmark workflow re-runs it from a public mirror and compares against this file."
+  "run_context": "Computed locally from checksum-verified copies of the public files. The Provider Benchmark workflow re-runs it from a public mirror and compares against this file.",
+  "version_history": [
+    {
+      "change": "72 features, including the share of claims for female patients and for race code 1.",
+      "holdout": {
+        "roc_auc": 0.9574626999177073,
+        "top_10_lift_vs_random": 7.513888888888889,
+        "top_10_positives_found": 114,
+        "within_size_band_roc_auc": 0.8066646424776074
+      },
+      "version": "1.0"
+    },
+    {
+      "change": "Removed the two patient-demographic features for policy reasons. The decision was recorded before v1.1 was scored and applied whatever the result; the holdout was therefore scored a second time.",
+      "version": "1.1"
+    }
+  ]
 }

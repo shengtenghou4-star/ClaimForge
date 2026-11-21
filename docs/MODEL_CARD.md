@@ -4,6 +4,8 @@
 
 `claimforge-hgb-v1`
 
+Public benchmark models are documented separately: [External Benchmark](EXTERNAL_BENCHMARK.md) and [Validation Suite](VALIDATION_SUITE.md) for motor claims, and [Provider Benchmark](PROVIDER_BENCHMARK.md) for provider-level ranking.
+
 ## Intended use
 
 Demonstrate an end-to-end insurance claim fraud triage workflow using synthetic motor-claim data. The model ranks claims for manual investigation and supports portfolio analytics.

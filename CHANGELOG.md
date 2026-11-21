@@ -6,8 +6,12 @@ All notable changes to ClaimForge are documented here.
 
 ### Added
 
-- `claimforge.provider_benchmark` and `scripts/run_provider_benchmark.py`: provider-level fraud ranking on a public Medicare-style claims dataset (5,410 providers, 558,211 claims), 72 label-free provider features, a stratified provider holdout scored once after the specification was frozen, checksum-pinned inputs, and release gates;
-- holdout result: ROC-AUC 0.957 and 114 of 152 fraud-labelled providers in the top 10% (7.51×); within-band ROC-AUC 0.807 against 0.652 for ranking by total reimbursement;
+- `claimforge.provider_benchmark` and `scripts/run_provider_benchmark.py`: provider-level fraud ranking on a public Medicare-style claims dataset (5,410 providers, 558,211 claims), 70 label-free provider features, a stratified provider holdout, checksum-pinned inputs, and release gates;
+- holdout result (v1.1): ROC-AUC 0.958 and 112 of 152 fraud-labelled providers in the top 10% (7.38×); within-band ROC-AUC 0.808 against 0.652 for ranking by total reimbursement;
+- v1.1 removes patient sex and race from the provider features for policy reasons, decided before scoring; v1.0 results are kept in the version history;
+- per-provider review reasons for the top-10% queue, and a queue comparison with ranking by reimbursement;
+- `scripts/run_provider_feature_tests.py`: code mix, billing anomalies and network features tested on development providers; none cleared the pre-written bar;
+- `scripts/render_label_blocks_chart.py` and `site/assets/label-blocks.svg`: the FraudOracle label-block heatmap, generated from locked evidence and shown in the README and validation page;
 - `Provider Benchmark` workflow that re-runs the benchmark from a public mirror and compares it with `docs/evidence/provider_benchmark_results.json`;
 - documentation in `docs/PROVIDER_BENCHMARK.md`, README, evidence matrix, one-pager, resume proof and public pages; wording gates for the new document.
 

@@ -10,7 +10,7 @@ Present ClaimForge as a coherent insurance decision system with bounded evidence
 
 > Fraud teams cannot investigate every claim, so the core product decision is not a 0.5 classification threshold. ClaimForge combines estimated fraud probability, generated claim severity, explicit review cost, assumed recovery rate, and staffing capacity to build a prioritized queue. Selected claims become persistent cases with ownership, notes, guarded transitions, evidence snapshots, disposition, recovery, and conservative feedback labels.
 >
-> The synthetic portfolio demonstrates the operating architecture. External evidence is separated into two categories. FraudOracle provides historical chronological fraud tests from 1994 through 1996: the final holdout reached 0.757 AUC, and Extra Trees found 45 fraud labels in 408 reviews versus about 21 randomly and 30 for balanced logistic. COIL 2000 is a separate policy-ownership task, not fraud; at the challenge's original 800-customer capacity, my logistic pipeline found 120 policy owners versus 118 for the organizer's linear baseline and 121 for the winner.
+> The synthetic portfolio demonstrates the operating architecture. External evidence is separated into two categories. FraudOracle provides historical chronological fraud tests from 1994 through 1996: the final holdout reached 0.757 AUC, and Extra Trees found 45 fraud labels in 408 reviews versus about 21 randomly and 30 for balanced logistic. I then found that its fraud labels arrive in month blocks that move between years, removed the calendar fields that leaked that timing, and the honest result rose to 0.783 AUC and 57 fraud labels. On a public Medicare-style provider dataset, the model reached 0.958 AUC on unseen providers; billing size alone gets 0.944, so I report the comparison inside size bands, 0.808 against 0.652. COIL 2000 is a separate policy-ownership task, not fraud; at the challenge's original 800-customer capacity, my logistic pipeline found 120 policy owners versus 118 for the organizer's linear baseline and 121 for the winner.
 >
 > I also added calibration, drift, bootstrap intervals, seed stability, simulated missingness, subgroup diagnostics, Docker, CI, and self-authored automated security controls. I do not claim modern carrier transfer, validated ROI, fairness approval, or external assurance. The next decisive step would be a governed shadow pilot on modern de-identified claims.
 
@@ -35,6 +35,14 @@ Fraud is rare. ROC-AUC measures pairwise ranking across thresholds, while PR-AUC
 ### What does 2.11× lift mean in context?
 
 The final holdout contains 213 fraud labels among 4,083 claims. Random ordering would find about 21 in 408 reviews; balanced logistic found 30; Extra Trees found 45. A perfect ordering would find all 213 and produce 10× lift. So 2.11× is useful but far from the ceiling and is not presented as an algorithmic breakthrough.
+
+### Why is a random split misleading on FraudOracle?
+
+Fraud labels arrive in multi-month blocks whose position changes every year. A model that knows when a claim happened learns which months carry labels. On five random 70/30 splits, giving the model one year-month field raises ROC-AUC from 0.826 to 0.876. On a true future year the same timing information points the queue at the wrong months, so the calendar fields were removed.
+
+### What does the provider model add beyond billing size?
+
+Ranking providers by total reimbursement alone reaches ROC-AUC 0.944. Comparing only providers in the same reimbursement decile, the model ranks the fraud-labelled provider higher 80.8% of the time against 65.2% for the size rule. Of the 162 providers it queues, 37 would be missed by the size rule and 19 of those are fraud-labelled.
 
 ### Why is the data age important?
 
@@ -98,4 +106,4 @@ Not the classifier alone. The defensible advantage would come from workflow inte
 
 ## Portfolio link message
 
-> ClaimForge is an end-to-end insurance decision prototype focused on investigator capacity, case execution, evidence controls, and honest public validation. The final historical fraud holdout reached 0.757 AUC and 2.11× top-decile lift, while the official COIL benchmark reached 120 of 238 policy owners at the original top-800 cut. The repository includes a live demo, API, Docker, tests, evidence matrix, and explicit limitations.
+> ClaimForge is an end-to-end insurance decision prototype focused on investigator capacity, case execution, evidence controls, and honest public validation. The final historical fraud holdout reached 0.783 AUC and 2.68× top-decile lift after removing a calendar leak, a provider-level benchmark reached 0.958 AUC on unseen providers, and the official COIL benchmark reached 120 of 238 policy owners at the original top-800 cut. The repository includes a live demo, API, Docker, tests, evidence matrix, and explicit limitations.

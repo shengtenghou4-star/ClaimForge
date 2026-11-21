@@ -16,8 +16,8 @@
     },
     {
       "id": "provider-fraud-ranking",
-      "evidence": "Public Medicare-style claims for one benefit year: 5,410 providers with provider-level labels, 72 label-free provider features, a stratified provider holdout scored once after the specification was frozen, a total-reimbursement baseline, within-size-band ROC-AUC, and paired bootstrap intervals.",
-      "supported_wording": "Provider-level fraud ranking against published labels on unseen providers: ROC-AUC 0.957 and 7.51× top-decile lift, with within-band ROC-AUC 0.807 versus 0.652 for ranking by total reimbursement.",
+      "evidence": "Public Medicare-style claims for one benefit year: 5,410 providers with provider-level labels, 70 label-free provider features without patient sex or race, a stratified provider holdout, a total-reimbursement baseline, within-size-band ROC-AUC, paired bootstrap intervals, and per-provider review reasons.",
+      "supported_wording": "Provider-level fraud ranking against published labels on unseen providers: ROC-AUC 0.958 and 7.38× top-decile lift, with within-band ROC-AUC 0.808 versus 0.652 for ranking by total reimbursement.",
       "not_established": "Performance on a future period, the meaning of the undocumented labels, claim-level detection, real recoveries, or carrier performance."
     },
     {

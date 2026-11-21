@@ -72,6 +72,8 @@ Five fixed Extra Trees seeds produced AUC **0.7548–0.7604**, standard deviatio
 
 Fraud labels in this file arrive in multi-month blocks that move from year to year. They do not follow a season.
 
+![Heatmap of the share of claims labelled fraud by accident month, 1994–1996: near-empty blocks fall in October 1994, May–August 1995, and January–March plus December 1996](site/assets/label-blocks.svg)
+
 | Accident months | 1994 fraud labels / claims | 1995 | 1996 |
 |---|---:|---:|---:|
 | January–March | 140 / 1,720 | 129 / 1,411 | 2 / 906 |
@@ -102,18 +104,18 @@ This is useful historical ranking evidence. It is **not a claim of state-of-the-
 
 ### 3. Provider-level fraud ranking on Medicare-style claims
 
-A public dataset of 558,211 inpatient and outpatient claims from one benefit year, with a fraud label on each of 5,410 providers (506 labelled). Claims are aggregated into 72 label-free provider features. The model specification was fixed on 3,787 development providers and scored once on **1,623 unseen providers, not a future period**.
+A public dataset of 558,211 inpatient and outpatient claims from one benefit year, with a fraud label on each of 5,410 providers (506 labelled). Claims are aggregated into 70 label-free provider features; patient sex and race are not used. The model specification was fixed on 3,787 development providers and scored on **1,623 unseen providers, not a future period**.
 
 | Ordering on the holdout | ROC-AUC | Within-band ROC-AUC | Fraud found in top 10% (162 reviews) | Lift vs random |
 |---|---:|---:|---:|---:|
 | Random expectation | 0.500 | 0.500 | about 15 | 1.00× |
 | Rank by total reimbursement (no model) | 0.944 | 0.652 | 101 | 6.66× |
-| **Gradient boosting, all fields** | **0.957** | **0.807** | **114 of 152** | **7.51×** |
+| **Gradient boosting, all fields** | **0.958** | **0.808** | **112 of 152** | **7.38×** |
 | Perfect-ordering upper bound | 1.000 | 1.000 | 152 | 10.02× |
 
-The ROC-AUC 95% interval is 0.939–0.972. The top 20% of the queue holds 139 of the 152 fraud-labelled providers.
+The ROC-AUC 95% interval is 0.939–0.972. The top 20% of the queue holds 138 of the 152 fraud-labelled providers.
 
-Size explains most of the headline: total reimbursement alone reaches ROC-AUC 0.944. *Within-band ROC-AUC* compares only providers in the same reimbursement decile, and there the model ranks the fraud-labelled provider first 80.7% of the time against 65.2% for the reimbursement rule (paired bootstrap gain +0.089 to +0.206). The label process is not documented by the publisher, so these figures describe ranking against the published labels, not real-world fraud detection. See [Provider Benchmark](docs/PROVIDER_BENCHMARK.md).
+Size explains most of the headline: total reimbursement alone reaches ROC-AUC 0.944. *Within-band ROC-AUC* compares only providers in the same reimbursement decile, and there the model ranks the fraud-labelled provider first 80.8% of the time against 65.2% for the reimbursement rule (paired bootstrap gain +0.088 to +0.205). Of the 162 providers the model queues, 37 would be missed by ranking on reimbursement; 19 of them are fraud-labelled, against 8 among the providers they replace. Every queued provider carries up to three plain-language reasons, such as a claim longer than 21 days or inpatient costs well above peers of the same size. The label process is not documented by the publisher, so these figures describe ranking against the published labels, not real-world fraud detection. See [Provider Benchmark](docs/PROVIDER_BENCHMARK.md).
 
 ### 4. COIL 2000 cross-task insurance benchmark
 

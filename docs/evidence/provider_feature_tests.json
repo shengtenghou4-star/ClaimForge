@@ -1,0 +1,51 @@
+{
+  "scope": "Development providers only; the holdout is not scored.",
+  "development_providers": 3787,
+  "development_fraud_providers": 354,
+  "cross_validation": {
+    "folds": 5,
+    "repeats": 3,
+    "random_seed": 42
+  },
+  "bar": {
+    "minimum_within_band_gain": 0.02,
+    "roc_auc_may_not_fall": true,
+    "maximum_top_10_loss": 0.02
+  },
+  "variants": {
+    "current model": {
+      "roc_auc": 0.9488760633334485,
+      "within_size_band_roc_auc": 0.8021743874106306,
+      "top_10_found": 249.66666666666666,
+      "within_band_gain": 0.0
+    },
+    "+ diagnosis and procedure code mix": {
+      "roc_auc": 0.9480784432474657,
+      "within_size_band_roc_auc": 0.8004116018671835,
+      "top_10_found": 249.0,
+      "within_band_gain": -0.0017627855434471096,
+      "improves": false
+    },
+    "+ billing anomalies": {
+      "roc_auc": 0.9487466009260951,
+      "within_size_band_roc_auc": 0.8004415521069994,
+      "top_10_found": 251.0,
+      "within_band_gain": -0.0017328353036312194,
+      "improves": false
+    },
+    "+ physician and patient network": {
+      "roc_auc": 0.94892132031907,
+      "within_size_band_roc_auc": 0.8007538903222219,
+      "top_10_found": 247.0,
+      "within_band_gain": -0.0014204970884087453,
+      "improves": false
+    },
+    "+ all three": {
+      "roc_auc": 0.9472086862692501,
+      "within_size_band_roc_auc": 0.7957094142160952,
+      "top_10_found": 251.33333333333334,
+      "within_band_gain": -0.006464973194535428,
+      "improves": false
+    }
+  }
+}

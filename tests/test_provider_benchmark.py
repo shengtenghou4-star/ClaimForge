@@ -110,7 +110,9 @@ def test_features_are_one_row_per_provider_and_order_free(data_dir: Path) -> Non
     target, beneficiaries, claims = pb.load_tables(data_dir)
     features = pb.provider_features(claims, beneficiaries, target.index)
     assert list(features.index) == list(target.index)
-    assert features.shape[1] == 72
+    assert features.shape[1] == 70
+    assert set(pb.FEATURE_LABELS) == set(features.columns)
+    assert not any("female" in column or "race" in column for column in features.columns)
     size = pb.size_columns(features.columns)
     assert len(size) == 15
     assert not features[size].isna().any().any()
@@ -124,6 +126,58 @@ def test_provider_without_claims_gets_zero_size(data_dir: Path) -> None:
     providers = pd.Index([*target.index, "PRV99999"])
     features = pb.provider_features(claims, beneficiaries, providers)
     assert features.loc["PRV99999", pb.size_columns(features.columns)].eq(0).all()
+
+
+def test_format_value_uses_reviewer_units() -> None:
+    assert pb.format_value("rate_inpatient_share", 0.384) == "38%"
+    assert pb.format_value("rate_inpatient_share", 0.042) == "4.2%"
+    assert pb.format_value("size_total_reimbursed", 123456.7) == "$123,457"
+    assert pb.format_value("size_claims", 1203.0) == "1,203"
+    assert pb.format_value("rate_claim_days_max", 22.0) == "22 days"
+    assert pb.format_value("rate_stay_days_mean", 5.25) == "5.2 days"
+    assert pb.format_value("rate_claims_per_beneficiary", float("nan")) == "n/a"
+
+
+def test_size_bands_and_peer_reference() -> None:
+    size = np.arange(1, 101, dtype=float)
+    edges = pb.size_band_edges(size, bands=4)
+    bands = pb.assign_size_band(size, edges)
+    assert np.bincount(bands).tolist() == [25, 25, 25, 25]
+    frame = pd.DataFrame({pb.SIZE_RULE_FEATURE: size, "rate_x": np.r_[np.zeros(50), np.ones(50)]})
+    target = np.r_[np.zeros(90, dtype=int), np.ones(10, dtype=int)]
+    frame.loc[90:, "rate_x"] = 99.0
+    reference = pb.peer_reference(frame, target, edges)
+    assert reference.shape == (4, 2)
+    assert reference[3, 1] == 1.0
+    assert reference[0, 1] == 0.0
+
+
+class _StepModel:
+    """Score rises with one feature only; used to check the reason logic exactly."""
+
+    def predict_proba(self, frame: pd.DataFrame) -> np.ndarray:
+        score = np.clip(frame["rate_signal"].to_numpy() / 10.0, 0, 1)
+        return np.c_[1 - score, score]
+
+
+def test_review_reasons_name_the_feature_that_moves_the_score() -> None:
+    rows = pd.DataFrame(
+        {pb.SIZE_RULE_FEATURE: [50.0, 50.0], "rate_signal": [9.0, 1.0], "rate_noise": [7.0, 3.0]},
+        index=["PRV1", "PRV2"],
+    )
+    edges = np.array([100.0])
+    reference = np.array([[50.0, 1.0, 5.0], [50.0, 1.0, 5.0]])
+    explained = pb.review_reasons(_StepModel(), rows, reference, edges)
+    assert explained[0]["provider"] == "PRV1"
+    assert [item["feature"] for item in explained[0]["reasons"]] == ["rate_signal"]
+    assert explained[0]["reasons"][0]["score_drop"] == pytest.approx(0.8)
+    assert explained[1]["reasons"] == []
+    summary = pb.summarize_reasons(
+        explained, np.array([1, 0]), np.array([False, True]), np.array([0, 1])
+    )
+    assert summary["added_beyond_size_rule"] == 1 and summary["added_fraud_labelled"] == 1
+    assert summary["dropped_from_size_rule"] == 2 and summary["dropped_fraud_labelled"] == 1
+    assert summary["examples_added_beyond_size_rule"][0]["provider"] == "PRV1"
 
 
 def test_split_is_disjoint_complete_and_stratified() -> None:
@@ -182,6 +236,10 @@ def test_end_to_end_run_and_report(data_dir: Path, script) -> None:
     assert [row["fraction"] for row in curve] == list(pb.REVIEW_BUDGETS)
     assert models[pb.CHAMPION]["roc_auc"] > 0.6
     assert results["holdout"]["paired_bootstrap_champion_vs_size_rule"]["repetitions"] <= 30
+    reasons = results["holdout"]["review_reasons"]
+    assert reasons["queue"] == 6
+    assert reasons["added_beyond_size_rule"] == reasons["dropped_from_size_rule"]
+    assert results["method"]["excluded_patient_demographics"] == ["patient sex", "patient race"]
     report = script.render_report(results)
     assert "Within-band ROC-AUC" in report
     assert "not a future period" in report
