@@ -1,0 +1,154 @@
+name: Prespecified Minitab Fraud Replication
+
+on:
+  push:
+    branches:
+      - main
+      - "paper/**"
+    paths:
+      - "paper/configs/external_minitab.yaml"
+      - "paper/requirements-paper.txt"
+      - "scripts/run_external_minitab.py"
+      - "scripts/run_paper_experiments.py"
+      - "scripts/run_external_benchmark.py"
+      - "scripts/run_validation_suite.py"
+      - "src/claimforge/validation.py"
+      - "tests/test_external_minitab.py"
+      - ".github/workflows/external-minitab.yml"
+      - "pyproject.toml"
+  pull_request:
+    paths:
+      - "paper/configs/external_minitab.yaml"
+      - "paper/requirements-paper.txt"
+      - "scripts/run_external_minitab.py"
+      - "scripts/run_paper_experiments.py"
+      - "scripts/run_external_benchmark.py"
+      - "scripts/run_validation_suite.py"
+      - "src/claimforge/validation.py"
+      - "tests/test_external_minitab.py"
+      - ".github/workflows/external-minitab.yml"
+      - "pyproject.toml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: external-minitab-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  fraud-target-replication:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      NUMEXPR_NUM_THREADS: "1"
+      PYTHONHASHSEED: "0"
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            paper/requirements-paper.txt
+            pyproject.toml
+      - name: Verify protocol predates predictive evaluation code
+        run: |
+          python - <<'PY'
+          import subprocess
+          from pathlib import Path
+
+          protocol_path = "paper/configs/external_minitab.yaml"
+          script_path = "scripts/run_external_minitab.py"
+          protocol_commit = subprocess.check_output(
+              ["git", "log", "--diff-filter=A", "--format=%H", "--", protocol_path],
+              text=True,
+          ).strip().splitlines()
+          script_commit = subprocess.check_output(
+              ["git", "log", "--diff-filter=A", "--format=%H", "--", script_path],
+              text=True,
+          ).strip().splitlines()
+          if not protocol_commit or not script_commit:
+              raise SystemExit("Could not resolve protocol/script introduction history")
+          if protocol_commit[0] == script_commit[0]:
+              raise SystemExit("Protocol and predictive evaluation code were introduced together")
+          if subprocess.run(
+              ["git", "merge-base", "--is-ancestor", protocol_commit[0], script_commit[0]],
+              check=False,
+          ).returncode != 0:
+              raise SystemExit("Protocol commit is not an ancestor of evaluation code")
+          text = Path(protocol_path).read_text(encoding="utf-8")
+          required = [
+              "protocol_status: prespecified_after_metadata_audit",
+              "call_blind_preregistration: false",
+              "call_real_carrier_validation: false",
+          ]
+          missing = [item for item in required if item not in text]
+          if missing:
+              raise SystemExit(f"Protocol disclosure is incomplete: {missing}")
+          print(f"Protocol {protocol_commit[0]} predates evaluation code {script_commit[0]}")
+          PY
+      - name: Install paper environment
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r paper/requirements-paper.txt
+          pip install -e ".[dev]"
+      - name: Lint and unit test external protocol
+        run: |
+          ruff check scripts/run_external_minitab.py tests/test_external_minitab.py
+          python -m py_compile scripts/run_external_minitab.py
+          pytest -q tests/test_external_minitab.py
+      - name: Run first predictive evaluation under fixed protocol
+        run: |
+          python scripts/run_external_minitab.py \
+            --output-dir artifacts/external_minitab \
+            --protocol paper/configs/external_minitab.yaml \
+            --cache-dir .cache/claimforge/external_minitab
+      - name: Validate source, outputs, and disclosure
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          root = Path("artifacts/external_minitab")
+          result = json.loads((root / "results.json").read_text(encoding="utf-8"))
+          assert result["protocol_status"] == "prespecified_after_metadata_audit"
+          assert result["provenance"]["sha256"] == "3bca83a3ebe5dc7cdf894f6f548045753ddf8da9c3e824ecfa61d8db0669d1bb"
+          assert result["provenance"]["source_rows"] == 12002
+          assert result["evidence_boundaries"]["protocol"] == "prespecified after metadata audit and before predictive fitting"
+          assert "blind preregistration" in result["evidence_boundaries"]["not_supported"]
+          assert "real-carrier external validation" in result["evidence_boundaries"]["not_supported"]
+          required = [
+              root / "summary.md",
+              root / "results.json",
+              root / "test_predictions.csv",
+              root / "tables/model_selection.csv",
+              root / "tables/test_metrics.csv",
+              root / "tables/test_capacity.csv",
+              root / "tables/feature_timing_sensitivity.csv",
+              root / "tables/calibration.csv",
+              root / "tables/seed_stability.csv",
+              root / "tables/illustrative_economics.csv",
+              root / "tables/subgroup_diagnostics.csv",
+          ]
+          missing = [str(path) for path in required if not path.exists() or path.stat().st_size == 0]
+          if missing:
+              raise SystemExit(f"Missing or empty Minitab outputs: {missing}")
+          if (root / "insurance_fraud_data.csv").exists():
+              raise SystemExit("Raw third-party dataset must not be redistributed in the artifact")
+          print("Validated prespecification history, source hash, derived outputs, and evidence boundaries")
+          PY
+      - name: Upload derived replication evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: claimforge-external-minitab
+          path: artifacts/external_minitab
+          if-no-files-found: warn
+          retention-days: 90

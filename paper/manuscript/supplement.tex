@@ -1,0 +1,256 @@
+\documentclass[10pt]{article}
+\usepackage[margin=0.72in]{geometry}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{amsmath,amssymb}
+\usepackage[hidelinks]{hyperref}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{pdflscape}
+\usepackage{caption}
+\usepackage{xcolor}
+\graphicspath{{figures/}}
+\title{Supplementary Material\\When Fraud Models Look Better Than They Are}
+\author{Shengteng Hou}
+\date{}
+\begin{document}
+\maketitle
+\tableofcontents
+
+\section{Purpose and Evidence Status}
+This supplement records the complete experimental contract and the machine-generated secondary results supporting the main paper. It is deliberately explicit about evidence status.
+\begin{itemize}
+    \item The FraudOracle 1996 result is the first clean future-period result produced by the paper pipeline after the feature boundary and 1995 selection rule were coded. It was not externally preregistered. All later FraudOracle extensions are labeled post-holdout exploratory analyses.
+    \item The Minitab protocol was committed after a metadata-only audit and before predictive fitting. It is a prespecified-after-audit external replication, not a blind preregistration and not real-carrier validation.
+    \item The Vehicle Claims protocol was frozen before the first evaluation. The sentinel rule was designed after the positive result and is therefore a disclosed post-hoc diagnostic.
+    \item COIL 2000 is a policy-ownership task. It is never treated as external fraud validation.
+    \item Monetary outputs are illustrative or semi-synthetic. They are not realized savings, return on investment, or carrier economic value.
+\end{itemize}
+
+\section{Reproducibility Contract}
+The repository stores a machine-readable source manifest with expected row counts, label counts, years, and SHA-256 hashes. The experiment workflows capture the exact Python environment, platform, branch commit, configuration, and row-level predictions. Every run validates that the primary temporal split has no duplicated policy identifiers across train and test, that the selected model is chosen on the earlier period, and that raw third-party data with unclear redistribution rights are excluded from uploaded artifacts.
+
+The primary software environment is Python 3.12. The direct paper dependencies are pinned; the full transitive environment is stored with each workflow artifact. Thread counts and the Python hash seed are fixed. The primary experiment command is:
+\begin{verbatim}
+python scripts/run_paper_experiments.py \
+  --output-dir artifacts/paper \
+  --config paper/configs/core.yaml \
+  --data-manifest paper/data_manifest.json
+\end{verbatim}
+Follow-up, Minitab, and Vehicle Claims workflows are separate so that their protocol histories and evidence boundaries remain auditable.
+
+\section{Primary Data and Feature Boundary}
+FraudOracle contains 15,420 rows, 923 positive labels, and 33 usable columns after removal of an unnamed index column. The strict primary feature set has 27 variables. It excludes the target, year, policy number, representative number, number of supplements, and fault attribution. The broader sensitivity set restores only fault attribution. The all-non-identifier set restores all three suspect fields and is treated as an optimistic upper bound.
+
+The exclusion logic is based on the intended first-referral timestamp rather than statistical association. Public metadata do not identify when responsibility is assessed or finalized. Therefore, the field's strong association with fraud does not establish admissibility.
+
+\section{FraudOracle Model Selection}
+Table~\ref{tab:s-selection} reports model performance when trained on 1994 and evaluated on 1995. The top average-precision values differ by less than 0.005, illustrating model-selection uncertainty.
+\begin{table}[h]
+\centering
+\caption{1995 model-selection window.}
+\label{tab:s-selection}
+\resizebox{0.88\textwidth}{!}{\input{tables/model_selection.tex}}
+\end{table}
+
+\section{FraudOracle 1996 Confirmation Results}
+\begin{table}[h]
+\centering
+\caption{All strict-feature models on the 1996 future period.}
+\label{tab:s-confirmation}
+\resizebox{\textwidth}{!}{\input{tables/confirmation_metrics.tex}}
+\end{table}
+
+\begin{landscape}
+\begin{table}[h]
+\centering
+\caption{Capacity metrics for all models and all prespecified budgets.}
+\label{tab:s-capacity}
+\resizebox{\linewidth}{!}{\input{tables/confirmation_capacity.tex}}
+\end{table}
+\end{landscape}
+
+\section{Paired Model Comparisons}
+Table~\ref{tab:s-paired} gives paired bootstrap comparisons involving the preselected XGBoost model. Intervals use the same test claims for both score vectors. The nonlinear tree models are not statistically separable on global discrimination or top-decile yield. XGBoost exceeds logistic regression in ROC-AUC and average precision, but not conclusively in top-decile lift.
+\begin{landscape}
+\begin{table}[h]
+\centering
+\caption{Paired confirmation-set differences involving XGBoost.}
+\label{tab:s-paired}
+\resizebox{\linewidth}{!}{\input{tables/paired_models.tex}}
+\end{table}
+\end{landscape}
+
+\section{Seed Stability}
+\begin{table}[h]
+\centering
+\caption{Strict XGBoost stability across five training seeds.}
+\label{tab:s-seed}
+\resizebox{0.62\textwidth}{!}{\input{tables/seed_stability.tex}}
+\end{table}
+Seed variation is modest for ROC-AUC but visible at the fixed queue cut. It is materially smaller than the feature-timing effect.
+
+\section{Missing-Data Stress Tests}
+Missingness is introduced only in the future-period features. Each nonzero condition is repeated over five masks. MCAR masks entries independently, block missingness removes groups of columns together, and targeted missingness concentrates on variables with high model importance or operational relevance.
+\begin{landscape}
+\begin{table}[h]
+\centering
+\caption{Repeated missingness results. Means, minima, and maxima are over five masks.}
+\label{tab:s-missing}
+\resizebox{\linewidth}{!}{\input{tables/missingness_summary.tex}}
+\end{table}
+\end{landscape}
+The ranges are scientifically important. At 20\% block missingness, mean ROC-AUC remains above 0.60, but individual masks range from approximately random to better than the unperturbed result. A single missingness draw would conceal this variance.
+
+\section{Noise, Feature Shift, and Prevalence Shift}
+\begin{table}[h]
+\centering
+\caption{Input-noise stress test, aggregated over seeds.}
+\label{tab:s-noise}
+\resizebox{0.92\textwidth}{!}{\input{tables/noise_summary.tex}}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{Numeric feature-shift sensitivity.}
+\label{tab:s-fshift}
+\resizebox{0.78\textwidth}{!}{\input{tables/feature_shift.tex}}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{Class-prevalence resampling. AP changes with prevalence while ROC-AUC is comparatively stable.}
+\label{tab:s-cshift}
+\resizebox{0.98\textwidth}{!}{\input{tables/class_shift.tex}}
+\end{table}
+
+\section{Rolling Half-Year Results}
+The rolling analysis trains on all rows before each test half-year. It is a post-confirmation diagnostic, not a new untouched experiment. The XGBoost 1995H2 result has below-random top-decile lift, whereas 1996H2 reaches 2.278$\times$. Random forest has the strongest worst-window lift among the five candidates.
+\begin{landscape}
+\begin{table}[h]
+\centering
+\caption{All rolling half-year results.}
+\label{tab:s-rolling}
+\resizebox{\linewidth}{!}{\input{tables/rolling_windows.tex}}
+\end{table}
+\end{landscape}
+
+\section{Prospective Calibration}
+\begin{table}[h]
+\centering
+\caption{Calibrator fitted on 1995 scores and evaluated on 1996.}
+\label{tab:s-calibration}
+\resizebox{0.76\textwidth}{!}{\input{tables/prospective_calibration.tex}}
+\end{table}
+Platt scaling preserves ordering because it is monotone. Isotonic mapping creates score ties and slightly reduces ROC-AUC and average precision. Probability calibration should be refreshed on a recent labeled window even when the ranking model remains unchanged.
+
+\section{Feature-Timing Diagnostic}
+Across all three years, fraud prevalence is materially higher when the policy holder is recorded at fault:
+\begin{center}
+\begin{tabular}{lrrr}
+\toprule
+Year & Policy holder & Third party & Smoothed odds ratio \\
+\midrule
+1994 & 8.70\% & 1.04\% & 8.81 \\
+1995 & 7.63\% & 0.92\% & 8.62 \\
+1996 & 6.99\% & 0.62\% & 11.34 \\
+\bottomrule
+\end{tabular}
+\end{center}
+The stable association explains the large predictive effect but does not establish when the field becomes available. The primary paper therefore excludes it and reports the result as sensitivity to a timing assumption.
+
+\section{Subgroup Diagnostics}
+The global top-decile queue is applied before subgroup rates are computed. Bootstrap intervals resample the full confirmation set while preserving label strata. Cells with fewer than ten positives or fewer than thirty negatives are flagged.
+\begin{landscape}
+\begin{table}[h]
+\centering
+\caption{XGBoost subgroup diagnostics on 1996. These are descriptive, not fairness certification.}
+\label{tab:s-subgroup}
+\resizebox{\linewidth}{!}{\input{tables/subgroups_xgb.tex}}
+\end{table}
+\end{landscape}
+
+\section{Minitab External Fraud-Target Replication}
+The official CSV was inspected only for schema, malformed values, label prevalence, and date coverage before the protocol was committed. No predictive model or feature screen was run before the protocol. The strict set excludes claim amounts, liability percentage, days open, and form-defect counts because their decision-time status is undocumented.
+\begin{table}[h]
+\centering
+\caption{Minitab 2024 test metrics. LightGBM was selected on the 2023 selection window.}
+\label{tab:s-mini-metrics}
+\resizebox{0.98\textwidth}{!}{\input{tables/minitab_metrics.tex}}
+\end{table}
+
+\begin{landscape}
+\begin{table}[h]
+\centering
+\caption{Minitab capacity metrics.}
+\label{tab:s-mini-capacity}
+\resizebox{\linewidth}{!}{\input{tables/minitab_capacity.tex}}
+\end{table}
+\end{landscape}
+
+The selected model's seed range is ROC-AUC 0.6422--0.6465, AP 0.4154--0.4220, and top-decile lift 1.8579--1.9461. Sigmoid calibration improves Brier score from 0.2014 to 0.1708 and equal-mass ECE from 0.1429 to 0.0311 while preserving rank order.
+
+\section{Vehicle Claims Frozen Result and Sentinel Audit}
+The Vehicle Claims source is pinned to repository commit \texttt{1bb6cbf9a71caa935bc034c7edd32b21b5b1df23}. The primary feature set excludes labels, repair cost, repair hours, repair complexity, repair date, and breakdown date. The audit rule was not part of the frozen protocol.
+\begin{table}[h]
+\centering
+\caption{Frozen benchmark metrics before and after post-hoc sentinel removal.}
+\label{tab:s-vehicle}
+\resizebox{\textwidth}{!}{\input{tables/vehicle_audit.tex}}
+\end{table}
+
+The union of sentinel rules identifies 496 test rows. Individual rules include 246 rows with a 999-litre engine, 189 with at least ten seats, 48 with zero doors, 43 with negative mileage, 30 with wooden body type, 18 with color \texttt{gelb}, eight with hydrogen fuel, and seven with hybrid gearbox. Rules overlap, so counts do not sum to 496. Every sentinel row has a positive label.
+
+The audit establishes artifact dependence, but the cleaned metrics should not be treated as a new estimate of the original population because the filter was chosen post hoc. A valid future synthetic benchmark should generate anomalies from realistic joint distributions and should reserve independent artifact tests before model evaluation.
+
+\section{COIL 2000 Cross-Task Ranking}
+\begin{table}[h]
+\centering
+\caption{COIL 2000 policy-ownership ranking. This is not fraud validation.}
+\label{tab:s-coil}
+\resizebox{0.78\textwidth}{!}{\input{tables/coil.tex}}
+\end{table}
+The result shows that the capacity-curve implementation behaves sensibly on another imbalanced insurance task. It provides no evidence that the FraudOracle model or its features transfer to a carrier.
+
+\section{Semi-Synthetic Economic Sensitivity}
+FraudOracle claim amounts are simulated under three amount--risk correlation settings, five review costs, four recovery rates, and four budgets. Table~\ref{tab:s-econ} counts scenarios in which expected-value ranking has higher simulated net value and scenarios in which probability ranking finds more fraud cases.
+\begin{table}[h]
+\centering
+\caption{Objective trade-off across FraudOracle economic scenarios.}
+\label{tab:s-econ}
+\resizebox{\textwidth}{!}{\input{tables/economics_summary.tex}}
+\end{table}
+The two objectives are not interchangeable. Expected-value ranking commonly wins the simulated value objective, while probability ranking commonly finds more fraud labels. The result supports reporting separate Pareto objectives rather than a single ``economic performance'' number.
+
+\section{Claims That the Evidence Does Not Support}
+The completed experiment package explicitly prohibits the following claims:
+\begin{itemize}
+    \item state-of-the-art fraud detection;
+    \item current real-carrier generalization;
+    \item realized savings, return on investment, or recovery value;
+    \item fairness or legal compliance;
+    \item \texttt{Fault} as a valid intake feature without additional timestamp provenance;
+    \item COIL 2000 as external fraud validation;
+    \item Minitab demonstration data as real-carrier validation;
+    \item Vehicle Claims as positive transfer evidence after the sentinel audit;
+    \item superiority of XGBoost over all tree ensembles.
+\end{itemize}
+
+\section{Reproduction Checklist}
+\begin{enumerate}[leftmargin=*]
+    \item Check out the exact paper-branch commit.
+    \item Install the pinned direct dependencies in Python 3.12.
+    \item Run the core workflow and verify the FraudOracle and COIL hashes.
+    \item Confirm 1995 model selection and 1996 evaluation in the run manifest.
+    \item Confirm zero policy-number overlap across the confirmation split.
+    \item Run the follow-up workflow and verify its post-holdout label.
+    \item Run the Minitab protocol and verify that the protocol commit predates the evaluation-code commit.
+    \item Run the Vehicle Claims protocol and the separate post-hoc audit.
+    \item Compare generated CSV tables to the manuscript's verified-statistics ledger.
+    \item Compile the main paper and supplement from the generated figure directory.
+\end{enumerate}
+
+\end{document}

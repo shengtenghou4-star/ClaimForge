@@ -1,0 +1,18 @@
+\begin{tabular}{lllrrrr}
+\toprule
+First & Second & Metric & Difference & CI low & CI high & Excludes zero \\
+\midrule
+extra\_trees & xgboost & roc\_auc & -0.0011 & -0.0190 & 0.0168 & False \\
+extra\_trees & xgboost & average\_precision & -0.0162 & -0.0336 & 0.0016 & False \\
+extra\_trees & xgboost & top\_10\_lift & 0.1409 & -0.2349 & 0.5650 & False \\
+lightgbm & xgboost & roc\_auc & -0.0003 & -0.0141 & 0.0134 & False \\
+lightgbm & xgboost & average\_precision & -0.0053 & -0.0175 & 0.0073 & False \\
+lightgbm & xgboost & top\_10\_lift & 0.0470 & -0.3289 & 0.4228 & False \\
+logistic\_regression & xgboost & roc\_auc & -0.0215 & -0.0372 & -0.0075 & True \\
+logistic\_regression & xgboost & average\_precision & -0.0235 & -0.0409 & -0.0058 & True \\
+logistic\_regression & xgboost & top\_10\_lift & -0.2819 & -0.6578 & 0.1409 & False \\
+random\_forest & xgboost & roc\_auc & 0.0015 & -0.0169 & 0.0198 & False \\
+random\_forest & xgboost & average\_precision & -0.0115 & -0.0274 & 0.0061 & False \\
+random\_forest & xgboost & top\_10\_lift & 0.2349 & -0.1409 & 0.6578 & False \\
+\bottomrule
+\end{tabular}

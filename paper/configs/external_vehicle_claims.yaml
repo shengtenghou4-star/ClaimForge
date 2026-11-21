@@ -1,0 +1,78 @@
+experiment_id: claimforge-external-vehicle-claims-v1.0
+protocol_status: frozen_before_first_evaluation
+frozen_reason: >-
+  The source commit, split rule, primary feature boundary, models, selection metric,
+  budgets, uncertainty method, and economic assumptions are fixed before the first
+  aggregate label distribution or predictive result is computed.
+source:
+  repository: ajaychawda58/UADAD
+  commit: 1bb6cbf9a71caa935bc034c7edd32b21b5b1df23
+  path: data/vehicle_claims/vehicle_claims_labeled.csv
+  git_blob_sha1: 9a9cf563f2bda1c8fbae44825d7cc9fbce68946e
+  url: https://raw.githubusercontent.com/ajaychawda58/UADAD/1bb6cbf9a71caa935bc034c7edd32b21b5b1df23/data/vehicle_claims/vehicle_claims_labeled.csv
+  expected_rows: 268255
+  expected_columns: 25
+  license: CC BY 4.0
+  paper: Unsupervised Anomaly Detection for Auditing Data and Impact of Categorical Encodings
+  paper_identifier: arXiv:2210.14056
+  evidence_type: synthetic automotive-repair insurance claims
+split:
+  order_column: breakdown_date
+  tie_breaker: original_row_index
+  unit: unique calendar date
+  train_unique_date_fraction: 0.70
+  selection_unique_date_fraction: 0.15
+  test_unique_date_fraction: 0.15
+  selection_metric: average_precision
+random_seed: 42
+bootstrap_seed: 20260720
+bootstrap_repetitions: 1000
+capacity_fractions: [0.01, 0.05, 0.10, 0.20]
+models:
+  - logistic_regression
+  - xgboost
+  - lightgbm
+feature_sets:
+  strict_pre_repair:
+    role: primary
+    description: >-
+      Vehicle, listing, and issue descriptors available before repair completion.
+      Excludes labels, repair outcomes, repair complexity, and dates that directly
+      reveal repair duration.
+    exclude:
+      - Label
+      - category_anomaly
+      - repair_cost
+      - repair_hours
+      - repair_complexity
+      - repair_date
+      - breakdown_date
+  plus_repair_complexity:
+    role: timing_sensitivity
+    exclude:
+      - Label
+      - category_anomaly
+      - repair_cost
+      - repair_hours
+      - repair_date
+      - breakdown_date
+  post_repair_upper_bound:
+    role: invalid_for_primary_triage
+    exclude:
+      - Label
+      - category_anomaly
+      - repair_date
+      - breakdown_date
+economic_sensitivity:
+  amount_column: repair_cost
+  amount_evidence: synthetic realized repair cost; excluded from strict prediction features
+  review_costs: [25, 50, 100, 250]
+  recovery_rates: [0.25, 0.50, 0.75]
+reporting:
+  call_external_fraud_validation: false
+  call_cross_dataset_replication: true
+  call_real_carrier_economics: false
+  primary_claim: >-
+    A separately generated synthetic claims benchmark can test whether the same
+    ranking, timing, calibration, and fixed-budget evaluation discipline reproduces
+    outside FraudOracle. It cannot establish real-carrier domain generalization.

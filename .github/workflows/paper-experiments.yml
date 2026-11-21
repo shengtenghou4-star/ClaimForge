@@ -1,0 +1,161 @@
+name: ClaimForge Paper Experiments
+
+on:
+  push:
+    branches:
+      - main
+      - "paper/**"
+    paths:
+      - "paper/**"
+      - "scripts/run_paper_experiments.py"
+      - "scripts/run_paper_extensions.py"
+      - "scripts/run_external_benchmark.py"
+      - "scripts/run_validation_suite.py"
+      - "src/claimforge/validation.py"
+      - "tests/test_paper_experiments.py"
+      - ".github/workflows/paper-experiments.yml"
+      - "pyproject.toml"
+  pull_request:
+    paths:
+      - "paper/**"
+      - "scripts/run_paper_experiments.py"
+      - "scripts/run_paper_extensions.py"
+      - "scripts/run_external_benchmark.py"
+      - "scripts/run_validation_suite.py"
+      - "src/claimforge/validation.py"
+      - "tests/test_paper_experiments.py"
+      - ".github/workflows/paper-experiments.yml"
+      - "pyproject.toml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: paper-experiments-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  paper-protocol:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      NUMEXPR_NUM_THREADS: "1"
+      PYTHONHASHSEED: "0"
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            paper/requirements-paper.txt
+            pyproject.toml
+      - name: Install frozen direct dependencies and test tools
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r paper/requirements-paper.txt
+          pip install -e ".[dev]"
+      - name: Capture exact environment
+        run: |
+          mkdir -p artifacts/paper
+          python -m pip freeze --all > artifacts/paper/environment.txt
+          python - <<'PY'
+          import json
+          import platform
+          from pathlib import Path
+
+          Path("artifacts/paper/platform.json").write_text(
+              json.dumps(
+                  {
+                      "python": platform.python_version(),
+                      "platform": platform.platform(),
+                      "machine": platform.machine(),
+                  },
+                  indent=2,
+                  sort_keys=True,
+              ),
+              encoding="utf-8",
+          )
+          PY
+      - name: Lint and unit-test paper code
+        run: |
+          ruff check scripts/run_paper_experiments.py scripts/run_paper_extensions.py tests/test_paper_experiments.py
+          python -m py_compile scripts/run_paper_experiments.py scripts/run_paper_extensions.py
+          pytest -q tests/test_paper_experiments.py
+      - name: Run full paper experiment protocol
+        run: |
+          python scripts/run_paper_experiments.py \
+            --output-dir artifacts/paper \
+            --config paper/configs/core.yaml \
+            --data-manifest paper/data_manifest.json \
+            --requirements paper/requirements-paper.txt
+      - name: Run paired inference and prospective calibration
+        run: |
+          python scripts/run_paper_extensions.py \
+            --output-dir artifacts/paper \
+            --config paper/configs/core.yaml
+      - name: Validate paper evidence boundaries and outputs
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          root = Path("artifacts/paper")
+          results = json.loads((root / "results.json").read_text(encoding="utf-8"))
+          extensions = json.loads((root / "extension_results.json").read_text(encoding="utf-8"))
+          run = json.loads((root / "run_manifest.json").read_text(encoding="utf-8"))
+
+          assert results["selection"]["year"] == 1995
+          assert results["confirmation"]["year"] == 1996
+          assert results["selection"]["primary_model"] == results["confirmation"]["primary_model"]
+          assert extensions["primary_model"] == results["selection"]["primary_model"]
+          assert run["policy_overlap_across_confirmation_split"] == 0
+          assert results["evidence_boundaries"]["economic_results"] == "semi-synthetic sensitivity analysis only"
+          assert results["evidence_boundaries"]["coil_2000"] == "cross-task insurance ranking, not fraud validation"
+          assert extensions["fault_documentation_status"]["decision"] == "exclude from primary intake-only analysis"
+          assert extensions["method"]["calibration_test_year"] == 1996
+
+          required = [
+              root / "summary.md",
+              root / "extension_summary.md",
+              root / "results.json",
+              root / "extension_results.json",
+              root / "confirmation_predictions.csv",
+              root / "tables/model_selection.csv",
+              root / "tables/confirmation_metrics.csv",
+              root / "tables/confirmation_capacity.csv",
+              root / "tables/feature_set_ablation.csv",
+              root / "tables/feature_set_predictions.csv",
+              root / "tables/prospective_calibration.csv",
+              root / "tables/fault_timing_diagnostic.csv",
+              root / "tables/missingness_stress.csv",
+              root / "tables/noise_stress.csv",
+              root / "tables/class_drift_stress.csv",
+              root / "tables/feature_shift_stress.csv",
+              root / "tables/semi_synthetic_economics.csv",
+              root / "tables/subgroup_diagnostics.csv",
+              root / "tables/coil_cross_task.csv",
+              root / "figures/confirmation_roc.pdf",
+              root / "figures/confirmation_pr.pdf",
+              root / "figures/capacity_lift.pdf",
+              root / "figures/prospective_calibration.pdf",
+              root / "environment.txt",
+              root / "platform.json",
+          ]
+          missing = [str(path) for path in required if not path.exists() or path.stat().st_size == 0]
+          if missing:
+              raise SystemExit(f"Missing or empty paper outputs: {missing}")
+          print("Validated paper protocol, paired inference, calibration, evidence boundaries, and outputs")
+          PY
+      - name: Upload paper experiment package
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: claimforge-paper-experiments
+          path: artifacts/paper
+          if-no-files-found: warn
+          retention-days: 90

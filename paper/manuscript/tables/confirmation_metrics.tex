@@ -1,0 +1,11 @@
+\begin{tabular}{lrrrrrrrr}
+\toprule
+Model & ROC-AUC & AP & Brier & Log loss & ECE & Slope & Intercept & Selected \\
+\midrule
+Logistic regression & 0.6187 & 0.0785 & 0.2075 & 0.5823 & 0.3302 & 0.4064 & -2.7354 & False \\
+Random forest & 0.6417 & 0.0905 & 0.0609 & 0.2363 & 0.0765 & 0.5081 & -1.8366 & False \\
+Extra Trees & 0.6391 & 0.0858 & 0.0670 & 0.2508 & 0.0877 & 0.4212 & -2.0223 & False \\
+XGBoost & 0.6402 & 0.1020 & 0.1683 & 0.4862 & 0.2716 & 0.4239 & -2.5876 & True \\
+LightGBM & 0.6399 & 0.0967 & 0.1235 & 0.3806 & 0.1880 & 0.3364 & -2.4299 & False \\
+\bottomrule
+\end{tabular}

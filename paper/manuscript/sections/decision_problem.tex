@@ -1,0 +1,31 @@
+\section{Decision Problem and Evidence Threats}
+\subsection{Budget-Constrained Triage}
+At period $t$, a portfolio contains claims $i=1,\ldots,n_t$ with binary outcome $y_i\in\{0,1\}$ and information $x_i^{(\tau)}$ available at decision time $\tau$. A model produces score $s_i=f(x_i^{(\tau)})$. With review budget $k$, the queue is
+\begin{equation}
+Q_k(s)=\topk_i\,s_i.
+\end{equation}
+Queue precision, capture, and lift are
+\begin{align}
+\mathrm{Precision@}k &= \frac{\sum_{i\in Q_k}y_i}{k},\\
+\mathrm{Capture@}k &= \frac{\sum_{i\in Q_k}y_i}{\sum_i y_i},\\
+\mathrm{Lift@}k &= \frac{\mathrm{Precision@}k}{\bar y}.
+\end{align}
+These metrics estimate investigation yield at a fixed capacity. They need not rank models in the same order as ROC-AUC because the latter integrates thresholds across the entire score distribution.
+
+For illustrative amount-aware analysis, let $a_i$ denote a claim amount, $r$ a recovery fraction, and $c$ a review cost. An expected net-value score is
+\begin{equation}
+v_i=s_i a_i r-c.
+\end{equation}
+Probability ranking maximizes expected fraud count when cases have equal value, whereas amount-aware ranking can sacrifice case count to capture more value. Because reliable amounts, recoveries, and review costs are absent from FraudOracle, monetary experiments are labeled semi-synthetic and are never interpreted as realized savings.
+
+\subsection{Prediction-Time Feature Boundary}
+Let $\mathcal{F}_{\tau}$ be the information set genuinely available when a claim is referred. A feature recorded in the final database but created at $\tau'>\tau$ is invalid for intake triage even if it is not the target itself. We define three feature sets:
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Strict intake:} identifiers, the temporal split field, operational assignment, supplements, and uncertain fault attribution are excluded.
+    \item \textbf{Broader sensitivity:} the uncertain \texttt{Fault} field is restored while clearly post-intake fields remain excluded.
+    \item \textbf{All non-identifier upper bound:} all non-target, non-identifier fields are included; this is not a valid primary triage estimate.
+\end{itemize}
+The difference between these sets estimates sensitivity to feature timing, not the causal contribution of a field.
+
+\subsection{Protocol Status and Evidence Hierarchy}
+The evidence has different strengths. FraudOracle uses a pre-extension temporal separation: model selection occurs on 1995 and the selected model is evaluated on 1996 within the first clean pipeline run. The split was coded before that run, but the study was not externally preregistered; all post-run extensions are labeled exploratory. The Minitab fraud-target protocol was committed after a metadata-only audit and before predictive fitting. The Vehicle Claims protocol was frozen before its first evaluation; the sentinel analysis was then designed post hoc and is explicitly diagnostic. This hierarchy prevents a later analysis from being presented as untouched confirmation.

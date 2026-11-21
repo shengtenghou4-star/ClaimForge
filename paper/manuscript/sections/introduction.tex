@@ -1,0 +1,32 @@
+\section{Introduction}
+\IEEEPARstart{I}{nsurance} fraud detection is not merely a binary prediction task. Investigation teams can review only a limited fraction of incoming claims, reliable labels often arise only after historical investigation decisions, and the information stored in a mature claim file may differ materially from the information available when the case was first prioritized. A retrospective model can therefore score well while failing as prospective decision support.
+
+Three evaluation failures are especially consequential. First, a chronological train--test split does not prevent \emph{prediction-time leakage}: a feature may have been created or finalized after the intended referral decision. Second, a nominal future holdout ceases to be confirmatory if candidate models, feature rules, or thresholds are repeatedly chosen after its results are observed. Third, an immutable external benchmark can still be misleading when its data-generation process leaves deterministic shortcuts. These failures are related but distinct. Passing a temporal split is not evidence that the feature boundary, label mechanism, or benchmark construction is valid.
+
+Recent insurance-fraud research has advanced temporal feature engineering, online adaptation, cost-sensitive learning, network analysis, and operational precision-at-$k$ evaluation \cite{shi2023cost,zhang2024pocl,debener2023detecting,banulescu2024practical,tumminello2023network}. The literature nevertheless tends to study these issues separately. Meanwhile, broader machine-learning research has documented widespread leakage, prospective performance gaps, temporal distribution shift, and the need for dataset documentation \cite{kapoor2023leakage,otles2021performance,han2024temporal,gebru2021datasheets}. A practical fraud-evaluation protocol should join these concerns rather than treating them as optional appendices.
+
+This paper evaluates fraud investigation triage under conservative information and evidence boundaries. It does not propose a new high-capacity architecture. Instead, it asks four operational questions:
+\begin{enumerate}[leftmargin=*,label=\textbf{RQ\arabic*:}]
+    \item How stable is intake-time fraud ranking under temporal shift and missing data?
+    \item How much do timing-uncertain fields alter apparent discrimination and fixed-budget yield?
+    \item Does the evaluation discipline reproduce on independent insurance datasets, and can benchmark artifacts invalidate apparently positive external evidence?
+    \item How should discrimination, queue yield, probability calibration, and illustrative economic value be separated?
+\end{enumerate}
+
+The empirical answer is neither ``fraud prediction is impossible'' nor ``modern boosting solves the problem.'' Strict intake-oriented data contain moderate, statistically detectable signal. On FraudOracle, the primary model reached ROC-AUC 0.640 and 1.55$\times$ top-decile lift, and on a differently structured fraud-target demonstration dataset the corresponding values were 0.645 and 1.865$\times$. However, a single timing-uncertain field increased FraudOracle ROC-AUC by about 0.13, while a synthetic benchmark's apparently strong external lift vanished after generator sentinels were audited. The evaluation design affected the conclusion more than the choice among competitive tree ensembles.
+
+The paper makes five contributions:
+\begin{itemize}[leftmargin=*]
+    \item an environment-locked, one-command protocol that separates earlier-period model selection from later-period evaluation and records immutable source hashes;
+    \item a prediction-time feature manifest with strict intake, broader sensitivity, and invalid post-process upper-bound sets;
+    \item paired uncertainty estimates for discrimination and fixed-budget lift, together with rolling-window, calibration, missingness, noise, prevalence, feature-shift, and subgroup analyses;
+    \item two moderate positive fraud-target evaluations and one decisive negative benchmark audit in which generator sentinels explain nearly all apparent external signal;
+    \item an explicit separation of fraud-count yield, calibrated probability, and amount-aware semi-synthetic value.
+\end{itemize}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\columnwidth]{protocol.png}
+    \caption{Auditable evaluation sequence. A chronological split is only one component; the prediction-time feature boundary and benchmark construction are audited separately.}
+    \label{fig:protocol}
+\end{figure}
