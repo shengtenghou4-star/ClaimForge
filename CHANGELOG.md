@@ -2,6 +2,37 @@
 
 All notable changes to ClaimForge are documented here.
 
+## Unreleased — Provider-level fraud benchmark
+
+### Added
+
+- `claimforge.provider_benchmark` and `scripts/run_provider_benchmark.py`: provider-level fraud ranking on a public Medicare-style claims dataset (5,410 providers, 558,211 claims), 70 label-free provider features, a stratified provider holdout, checksum-pinned inputs, and release gates;
+- holdout result (v1.1): ROC-AUC 0.958 and 112 of 152 fraud-labelled providers in the top 10% (7.38×); within-band ROC-AUC 0.808 against 0.652 for ranking by total reimbursement;
+- v1.1 removes patient sex and race from the provider features for policy reasons, decided before scoring; v1.0 results are kept in the version history;
+- per-provider review reasons for the top-10% queue, and a queue comparison with ranking by reimbursement;
+- `scripts/run_provider_feature_tests.py`: code mix, billing anomalies and network features tested on development providers; none cleared the pre-written bar;
+- `scripts/render_label_blocks_chart.py` and `site/assets/label-blocks.svg`: the FraudOracle label-block heatmap, generated from locked evidence and shown in the README and validation page;
+- `Provider Benchmark` workflow that re-runs the benchmark from a public mirror and compares it with `docs/evidence/provider_benchmark_results.json`;
+- documentation in `docs/PROVIDER_BENCHMARK.md`, README, evidence matrix, one-pager, resume proof and public pages; wording gates for the new document.
+
+## Unreleased — Calendar-field fix and gradient-boosting model
+
+### Added
+
+- `gradient_boosting_no_calendar` benchmark model: histogram gradient boosting with native categoricals and the six calendar-position fields removed; chosen on 1994–1995 chronological folds and scored on 1996 once;
+- 1996 holdout result: ROC-AUC 0.783 and 57 fraud labels in 408 reviews (2.68× lift), against 0.757 and 45 (2.11×) for Extra Trees;
+- label-coverage table by year and month, showing that fraud labels cluster in multi-month blocks that move between years;
+- calendar attribution on the 1996 holdout, a paired bootstrap against Extra Trees, and a random-split methodology diagnostic;
+- review-budget curve from 1% to 50% and a signal-ceiling diagnostic (same-year cross-validation, ranking inside the high-risk segment) showing that a 3× top-decile lift on 1996 is not supported by the fields;
+- `label_coverage_by_period` and `paired_bootstrap_difference` helpers with tests;
+- offline benchmark runs from a local `fraud_oracle.csv`, accepted only when its SHA-256 matches the pinned digest.
+
+### Changed
+
+- validation suite version advanced to 2.1; missing-data stress and subgroup diagnostics now also run for the gradient-boosting model;
+- the motor and COIL balanced-logistic ROC-AUC and PR-AUC are locked to 1e-4 in CI because the liblinear solver varies in the sixth decimal across library builds and runner CPUs; found counts stay exact;
+- Extra Trees and balanced-logistic results are unchanged and still reproduced.
+
 ## Unreleased — Evidence claims hardening
 
 ### Added

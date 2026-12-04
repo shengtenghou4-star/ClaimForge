@@ -52,12 +52,17 @@ Synthetic data establishes that the workflow runs. It does not establish current
 
 FraudOracle / `carclaims` contains 15,420 motor claims and 923 fraud labels from **1994–1996**. `PolicyNumber` is removed; `Year` creates chronological holdouts and is excluded from model features.
 
-| Train | Future test | Extra Trees ROC-AUC | Top-10% lift |
-|---|---:|---:|---:|
-| 1994 | 1995 | 0.739 | 2.26× |
-| 1994–1995 | 1996 | 0.757 | 2.11× |
+| Train | Future test | Model | ROC-AUC | Top-10% lift |
+|---|---:|---|---:|---:|
+| 1994 | 1995 | Extra Trees | 0.739 | 2.26× |
+| 1994–1995 | 1996 | Extra Trees | 0.757 | 2.11× |
+| 1994–1995 | 1996 | Gradient boosting, no calendar fields | 0.783 | 2.68× |
 
-On the final holdout, random ordering would find about 21 fraud labels among 408 reviews, balanced logistic found 30, and Extra Trees found 45. This is useful historical ranking evidence—not modern-carrier validation or a state-of-the-art claim.
+On the final holdout, random ordering would find about 21 fraud labels among 408 reviews, balanced logistic found 30, Extra Trees found 45, and gradient boosting without calendar fields found 57. The last model exists because fraud labels in this file arrive in month blocks that move between years: accident and claim month describe when labels were recorded, so they were removed. This is useful historical ranking evidence—not modern-carrier validation or a state-of-the-art claim.
+
+### Provider-level fraud ranking
+
+A public Medicare-style dataset links 558,211 claims to 5,410 providers, 506 of them labelled fraud. On 1,623 unseen providers, gradient boosting on 70 label-free provider features (no patient sex or race) reached ROC-AUC 0.958 and found 112 of 152 fraud-labelled providers in a 162-provider queue. Ranking by total reimbursement alone reaches 0.944, so the case for the model rests on the comparison inside billing-size bands: ROC-AUC 0.808 against 0.652. The holdout is unseen providers from the same year, not a future period, and the label process is not documented. See [Provider Benchmark](PROVIDER_BENCHMARK.md).
 
 ### Cross-task insurance benchmark
 

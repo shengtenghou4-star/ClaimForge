@@ -1,0 +1,101 @@
+name: Provider Benchmark
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/claimforge/provider_benchmark.py"
+      - "scripts/run_provider_benchmark.py"
+      - "docs/PROVIDER_BENCHMARK.md"
+      - "docs/evidence/provider_benchmark_results.json"
+      - ".github/workflows/provider-benchmark.yml"
+      - "pyproject.toml"
+  pull_request:
+    paths:
+      - "src/claimforge/provider_benchmark.py"
+      - "scripts/run_provider_benchmark.py"
+      - "docs/PROVIDER_BENCHMARK.md"
+      - "docs/evidence/provider_benchmark_results.json"
+      - ".github/workflows/provider-benchmark.yml"
+      - "pyproject.toml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: provider-benchmark-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  provider-claims:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install benchmark dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+          mkdir -p artifacts/provider_benchmark
+          python -m pip freeze > artifacts/provider_benchmark/environment.txt
+      - name: Fetch the public files from a mirror
+        shell: bash
+        run: |
+          for url in \
+            https://github.com/Ieshu/Healthcare-Fraud-Detection \
+            https://github.com/kMajumder-Hub/Project-Healthcare_Fraud_Detection; do
+            if git clone --depth 1 "$url" provider-data; then
+              break
+            fi
+            rm -rf provider-data
+          done
+          test -d provider-data
+      - name: Run provider benchmark (checksums are verified by the script)
+        run: |
+          python scripts/run_provider_benchmark.py \
+            --data-dir provider-data \
+            --output-dir artifacts/provider_benchmark
+      - name: Compare with locked results
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          generated = json.loads(
+              Path("artifacts/provider_benchmark/provider_benchmark_results.json").read_text(encoding="utf-8")
+          )
+          locked = json.loads(
+              Path("docs/evidence/provider_benchmark_results.json").read_text(encoding="utf-8")
+          )
+
+          def require(condition, message):
+              if not condition:
+                  raise SystemExit(message)
+
+          require(generated["provenance"]["sha256_without_carriage_returns"]
+                  == locked["provenance"]["sha256_without_carriage_returns"], "Input digests changed")
+          require(generated["dataset"] == locked["dataset"], "Dataset summary changed")
+          for key in ("development_providers", "holdout_providers", "holdout_fraud_providers",
+                      "feature_count", "size_feature_count", "champion_parameters"):
+              require(generated["method"][key] == locked["method"][key], f"Method field changed: {key}")
+          for name, locked_model in locked["holdout"]["models"].items():
+              model = generated["holdout"]["models"][name]
+              require(abs(model["roc_auc"] - locked_model["roc_auc"]) <= 0.005, f"{name} ROC-AUC moved")
+              require(abs(model["within_size_band_roc_auc"] - locked_model["within_size_band_roc_auc"]) <= 0.01,
+                      f"{name} within-band ROC-AUC moved")
+              for row, locked_row in zip(model["capacity_curve"], locked_model["capacity_curve"], strict=True):
+                  require(abs(row["positives_found"] - locked_row["positives_found"]) <= 3,
+                          f"{name} found count moved at {row['fraction']}")
+          print("Provider benchmark matches locked evidence")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: provider-benchmark
+          path: artifacts/provider_benchmark

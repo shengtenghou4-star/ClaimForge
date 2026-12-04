@@ -196,7 +196,7 @@ def draw_shell(draw: ImageDraw.ImageDraw, scene: Scene, index: int) -> int:
         y += 58
     draw.line((52, 665, 1228, 665), fill=LINE, width=1)
     write(draw, (52, 686), "Seeded synthetic evidence · no production carrier performance claimed", F12, MUTED)
-    write(draw, (1228, 686), "github.com/shengtenghou4-star/7", F12, CYAN, "ra")
+    write(draw, (1228, 686), "github.com/shengtenghou4-star/ClaimForge", F12, CYAN, "ra")
     return y
 
 

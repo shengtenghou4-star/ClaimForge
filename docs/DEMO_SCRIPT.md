@@ -68,6 +68,8 @@ Show:
 
 - 1994→1995 ROC-AUC 0.739 and top-10% lift 2.26×;
 - 1994–1995→1996 ROC-AUC 0.757 and lift 2.11×;
+- the label-block chart, then gradient boosting without calendar fields: ROC-AUC 0.783 and 57 fraud labels in 408 reviews;
+- on the provider benchmark, ROC-AUC 0.958 and 112 of 152 in the top 10%, next to 0.944 for ranking by reimbursement alone;
 - random expectation of about 21 fraud labels in 408 reviews;
 - balanced logistic at 30;
 - Extra Trees at 45;

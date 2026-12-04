@@ -2,8 +2,8 @@
 
 The public video is served at:
 
-- `https://shengtenghou4-star.github.io/7/video.html`
-- `https://shengtenghou4-star.github.io/7/media/claimforge-demo.mp4`
+- `https://shengtenghou4-star.github.io/ClaimForge/video.html`
+- `https://shengtenghou4-star.github.io/ClaimForge/media/claimforge-demo.mp4`
 
 It is generated from repository code. The Pages workflow installs the required system tools, renders nine 1280×720 scenes, creates English narration and WebVTT captions, validates the H.264 output, checks evidence-boundary phrases, and deploys the exact verified artifact.
 

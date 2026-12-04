@@ -1,9 +1,20 @@
 {
-  "validation_version": "2.0",
+  "validation_version": "2.1",
   "generated_at": "2026-07-19T08:15:17.786718+00:00",
   "source_commit": "8f182f0c1a4bb17c236175685f9fe790a6a87358",
   "workflow_run_id": 29679463829,
   "workflow_artifact_digest": "sha256:80b830dc9089447404de21641ca452270d75dcfc01d542b637596dd6000b820f",
+  "local_additions": {
+    "added_at": "2026-11-21",
+    "blocks": [
+      "motor_claims.champion",
+      "motor_claims.label_coverage",
+      "motor_claims.calendar_diagnostics",
+      "motor_claims.random_split_diagnostic",
+      "motor_claims.signal_ceiling"
+    ],
+    "note": "These blocks were computed locally from the checksum-verified public file (scikit-learn 1.9.1, pandas 3.0.5, numpy 2.5.3). generated_at, source_commit, workflow_run_id and workflow_artifact_digest above describe the earlier GitHub Actions run that produced every other value in this file; those values were reproduced in the same local run."
+  },
   "method": {
     "test_set_tuning": false,
     "resampling": false,
@@ -93,7 +104,491 @@
       {"missing_fraction": 0.1, "roc_auc": 0.7407304290861447, "top_10_lift": 2.161212372272853},
       {"missing_fraction": 0.2, "roc_auc": 0.7096286591209617, "top_10_lift": 2.0672466169566417}
     ],
-    "subgroup_scope": "Descriptive diagnostics at one global top-10% queue cut; not fairness certification."
+    "subgroup_scope": "Descriptive diagnostics at one global top-10% queue cut; not fairness certification.",
+    "champion": {
+      "model": "gradient_boosting_no_calendar",
+      "selection": "Specification chosen on 1994-1995 chronological development folds and frozen before the 1996 holdout was scored.",
+      "calendar_position_fields_excluded": [
+        "Month",
+        "WeekOfMonth",
+        "DayOfWeek",
+        "DayOfWeekClaimed",
+        "MonthClaimed",
+        "WeekOfMonthClaimed"
+      ],
+      "development_year_note": "1995 informed the specification, so the 1994-to-1995 row is a development result for this model. Only 1996 is an untouched holdout.",
+      "seed_note": "The specification has no random component; repeated seeds give identical scores.",
+      "expanding_window_tests": [
+        {
+          "train_years": [
+            1994
+          ],
+          "test_year": 1995,
+          "role": "development year for this model",
+          "roc_auc": 0.8193832165496566,
+          "roc_auc_95_ci": [
+            0.8011382122205725,
+            0.836184199898564
+          ],
+          "average_precision": 0.20406337125069315,
+          "top_10_capacity": 520,
+          "top_10_positives_found": 96,
+          "top_10_positive_capture": 0.31893687707641194,
+          "top_10_lift_vs_random": 3.1863020700230003
+        },
+        {
+          "train_years": [
+            1994,
+            1995
+          ],
+          "test_year": 1996,
+          "role": "untouched holdout",
+          "roc_auc": 0.7832872341716102,
+          "roc_auc_95_ci": [
+            0.7633348237969143,
+            0.8071605489205957
+          ],
+          "average_precision": 0.15718401546860333,
+          "brier_score": 0.0464258480626343,
+          "expected_calibration_error_10_bins": 0.016767372244584,
+          "score_population_stability_vs_train": 0.006214807218238897,
+          "top_5_capacity": 204,
+          "top_5_positives_found": 32,
+          "top_10_capacity": 408,
+          "top_10_positives_found": 57,
+          "top_10_positive_capture": 0.2676056338028169,
+          "top_10_lift_vs_random": 2.678024026512013,
+          "top_20_capacity": 817,
+          "top_20_positives_found": 96
+        }
+      ],
+      "paired_bootstrap_vs_extra_trees": {
+        "fraction": 0.1,
+        "positives_found_difference_95_ci": [
+          1.0,
+          20.0
+        ],
+        "positives_found_difference_mean": 10.982,
+        "positives_found_share_not_better": 0.021,
+        "repetitions": 1000,
+        "roc_auc_difference_95_ci": [
+          0.01073516374754748,
+          0.040936229289752026
+        ],
+        "roc_auc_difference_mean": 0.026435511165849936,
+        "roc_auc_share_not_better": 0.0
+      },
+      "missingness_stress": [
+        {
+          "missing_fraction": 0.0,
+          "roc_auc": 0.7832872341716102,
+          "top_10_lift": 2.678024026512013
+        },
+        {
+          "missing_fraction": 0.05,
+          "roc_auc": 0.7814602516043722,
+          "top_10_lift": 2.678024026512013
+        },
+        {
+          "missing_fraction": 0.1,
+          "roc_auc": 0.7742141912629956,
+          "top_10_lift": 2.537075393537697
+        },
+        {
+          "missing_fraction": 0.2,
+          "roc_auc": 0.7470156858463441,
+          "top_10_lift": 2.0672466169566417
+        }
+      ]
+    },
+    "label_coverage": {
+      "quiet_ratio": 0.25,
+      "definition": "A month is label-quiet when its fraud-label rate is below one quarter of that year's overall rate.",
+      "years": {
+        "1994": {
+          "fraud_labels_per_claims_by_month": {
+            "Jan": "48/608",
+            "Feb": "36/528",
+            "Mar": "56/584",
+            "Apr": "47/533",
+            "May": "52/569",
+            "Jun": "47/543",
+            "Jul": "32/495",
+            "Aug": "56/470",
+            "Sep": "9/441",
+            "Oct": "1/447",
+            "Nov": "8/453",
+            "Dec": "17/471"
+          },
+          "quiet_months": [
+            "Oct"
+          ],
+          "quiet_rows": 447,
+          "quiet_positives": 1,
+          "active_rows": 5695,
+          "active_positives": 408
+        },
+        "1995": {
+          "fraud_labels_per_claims_by_month": {
+            "Jan": "39/479",
+            "Feb": "45/446",
+            "Mar": "45/486",
+            "Apr": "10/409",
+            "May": "1/400",
+            "Jun": "1/400",
+            "Jul": "0/397",
+            "Aug": "1/342",
+            "Sep": "39/422",
+            "Oct": "50/493",
+            "Nov": "26/441",
+            "Dec": "44/480"
+          },
+          "quiet_months": [
+            "May",
+            "Jun",
+            "Jul",
+            "Aug"
+          ],
+          "quiet_rows": 1539,
+          "quiet_positives": 3,
+          "active_rows": 3656,
+          "active_positives": 298
+        },
+        "1996": {
+          "fraud_labels_per_claims_by_month": {
+            "Jan": "0/324",
+            "Feb": "1/292",
+            "Mar": "1/290",
+            "Apr": "23/338",
+            "May": "41/398",
+            "Jun": "32/378",
+            "Jul": "28/365",
+            "Aug": "27/315",
+            "Sep": "28/377",
+            "Oct": "19/365",
+            "Nov": "12/307",
+            "Dec": "1/334"
+          },
+          "quiet_months": [
+            "Jan",
+            "Feb",
+            "Mar",
+            "Dec"
+          ],
+          "quiet_rows": 1240,
+          "quiet_positives": 3,
+          "active_rows": 2843,
+          "active_positives": 210
+        }
+      },
+      "monthly_rate_correlation_between_consecutive_years": {
+        "1994_vs_1995": -0.5738949184262162,
+        "1995_vs_1996": -0.7811014071817556
+      },
+      "scope": "Descriptive dataset diagnostic. The public file does not say why labels cluster in blocks."
+    },
+    "calendar_diagnostics": {
+      "label_active_positives": 210,
+      "label_active_rows": 2843,
+      "label_quiet_months": [
+        "Jan",
+        "Feb",
+        "Mar",
+        "Dec"
+      ],
+      "label_quiet_positives": 3,
+      "label_quiet_rows": 1240,
+      "models": {
+        "extra_trees": {
+          "label_active_months_only": {
+            "average_precision": 0.18973069449776891,
+            "roc_auc": 0.7859928019821677,
+            "top_10_capacity": 284,
+            "top_10_lift_vs_random": 2.5741448692152917,
+            "top_10_positives_found": 54
+          },
+          "roc_auc": 0.7566874112894422,
+          "top_10_positives_found": 45,
+          "top_10_precision_in_label_active_months": 0.1963470319634703,
+          "top_10_slots_in_label_quiet_months": 189
+        },
+        "gradient_boosting_no_calendar": {
+          "label_active_months_only": {
+            "average_precision": 0.1994052651256446,
+            "roc_auc": 0.7908469426509684,
+            "top_10_capacity": 284,
+            "top_10_lift_vs_random": 2.669483568075117,
+            "top_10_positives_found": 56
+          },
+          "roc_auc": 0.7832872341716102,
+          "top_10_positives_found": 57,
+          "top_10_precision_in_label_active_months": 0.20220588235294118,
+          "top_10_slots_in_label_quiet_months": 136
+        },
+        "gradient_boosting_with_calendar": {
+          "label_active_months_only": {
+            "average_precision": 0.20228990925697965,
+            "roc_auc": 0.7945508473043603,
+            "top_10_capacity": 284,
+            "top_10_lift_vs_random": 2.5741448692152917,
+            "top_10_positives_found": 54
+          },
+          "roc_auc": 0.7584270480765732,
+          "top_10_positives_found": 48,
+          "top_10_precision_in_label_active_months": 0.2119815668202765,
+          "top_10_slots_in_label_quiet_months": 191
+        }
+      },
+      "quiet_slots_expected_if_calendar_blind": 123.90889052167523,
+      "scope": "Descriptive attribution. Quiet months are identified from holdout labels, so label-active figures are not an untouched test result.",
+      "test_year": 1996,
+      "top_10_capacity": 408
+    },
+    "random_split_diagnostic": {
+      "features": "All fields including Year and calendar position; PolicyNumber removed.",
+      "roc_auc": {
+        "max": 0.8494786552035283,
+        "mean": 0.838506881120437,
+        "min": 0.8326433812329155,
+        "runs": 5,
+        "std": 0.005973266747118696
+      },
+      "scope": "Methodology diagnostic only. Random splits let a model learn which year-month blocks carry labels; these scores are not ClaimForge results.",
+      "splits": 5,
+      "test_size": 0.3,
+      "top_10_lift": {
+        "max": 4.1841077262555455,
+        "mean": 3.8811206150439377,
+        "min": 3.498779736610241,
+        "runs": 5,
+        "std": 0.24314426461057648
+      },
+      "with_one_year_month_field": {
+        "features": "Champion fields plus a single year-month label.",
+        "roc_auc": {
+          "max": 0.8809100062838628,
+          "mean": 0.8762655093954959,
+          "min": 0.8716215935776762,
+          "runs": 5,
+          "std": 0.0035603054052206137
+        },
+        "scope": "Leak demonstration: one field that names the label block is enough to inflate random-split scores.",
+        "top_10_lift": {
+          "max": 4.7612260333252765,
+          "mean": 4.443810964436924,
+          "min": 4.220177620447403,
+          "runs": 5,
+          "std": 0.19544424821280307
+        }
+      },
+      "without_calendar_or_year": {
+        "features": "Champion fields only: no Year and no calendar position.",
+        "roc_auc": {
+          "max": 0.8320286916034477,
+          "mean": 0.8264628658565437,
+          "min": 0.8214465668276785,
+          "runs": 5,
+          "std": 0.004497767082471193
+        },
+        "scope": "Same-distribution result with no label-block leak. Training and test rows come from the same years, so it is not a forward-looking test.",
+        "top_10_lift": {
+          "max": 3.6791292075695314,
+          "mean": 3.4987797366102407,
+          "min": 3.4266399482265246,
+          "runs": 5,
+          "std": 0.09405877638838661
+        }
+      }
+    },
+    "signal_ceiling": {
+      "focus_definition": "High-risk-segment claims outside that year's label-quiet months.",
+      "model": "gradient_boosting_no_calendar",
+      "same_year_folds": 5,
+      "same_year_repeats": 3,
+      "scope": "Ceiling diagnostic. Same-year figures use that year's own labels and are not forward-looking results.",
+      "segment": "Policy holder at fault and base policy other than liability-only.",
+      "years": {
+        "1994": {
+          "focus_positive_rate": 0.14280317340385343,
+          "focus_rows": 2647,
+          "positives": 409,
+          "rows": 6142,
+          "same_year_cross_validation": {
+            "focus_roc_auc": 0.6545296897140588,
+            "roc_auc": 0.8383555875696986,
+            "top_10_lift": 3.7502024216263283
+          },
+          "segment_share_of_positives": 0.9242053789731052,
+          "segment_share_of_rows": 0.4628785411917942
+        },
+        "1995": {
+          "focus_positive_rate": 0.16921197312156383,
+          "focus_rows": 1637,
+          "positives": 301,
+          "rows": 5195,
+          "same_year_cross_validation": {
+            "focus_roc_auc": 0.5759215509308416,
+            "roc_auc": 0.8106013601304465,
+            "top_10_lift": 3.15311142346026
+          },
+          "segment_share_of_positives": 0.920265780730897,
+          "segment_share_of_rows": 0.44138594802694897,
+          "forward_from_earlier_years": {
+            "focus_roc_auc": 0.5829077298789552,
+            "roc_auc": 0.8193832165496566,
+            "top_10_lift": 3.1863020700230003,
+            "review_budget_curve": [
+              {
+                "fraction": 0.01,
+                "capacity": 52,
+                "positives_found": 16,
+                "positive_capture": 0.053156146179401995,
+                "lift_vs_random": 5.310503450038334
+              },
+              {
+                "fraction": 0.02,
+                "capacity": 104,
+                "positives_found": 30,
+                "positive_capture": 0.09966777408637874,
+                "lift_vs_random": 4.978596984410937
+              },
+              {
+                "fraction": 0.05,
+                "capacity": 260,
+                "positives_found": 58,
+                "positive_capture": 0.19269102990033224,
+                "lift_vs_random": 3.8501150012777923
+              },
+              {
+                "fraction": 0.07,
+                "capacity": 364,
+                "positives_found": 75,
+                "positive_capture": 0.24916943521594684,
+                "lift_vs_random": 3.5561407031506698
+              },
+              {
+                "fraction": 0.1,
+                "capacity": 520,
+                "positives_found": 96,
+                "positive_capture": 0.31893687707641194,
+                "lift_vs_random": 3.1863020700230003
+              },
+              {
+                "fraction": 0.2,
+                "capacity": 1039,
+                "positives_found": 176,
+                "positive_capture": 0.584717607973422,
+                "lift_vs_random": 2.9235880398671092
+              },
+              {
+                "fraction": 0.3,
+                "capacity": 1558,
+                "positives_found": 215,
+                "positive_capture": 0.7142857142857143,
+                "lift_vs_random": 2.3817164863377953
+              },
+              {
+                "fraction": 0.4,
+                "capacity": 2078,
+                "positives_found": 264,
+                "positive_capture": 0.8770764119601329,
+                "lift_vs_random": 2.1926910299003324
+              },
+              {
+                "fraction": 0.5,
+                "capacity": 2598,
+                "positives_found": 291,
+                "positive_capture": 0.9667774086378738,
+                "lift_vs_random": 1.933182693561876
+              }
+            ]
+          }
+        },
+        "1996": {
+          "focus_positive_rate": 0.1552547770700637,
+          "focus_rows": 1256,
+          "positives": 213,
+          "rows": 4083,
+          "same_year_cross_validation": {
+            "focus_roc_auc": 0.5531670654196573,
+            "roc_auc": 0.7948429595661826,
+            "top_10_lift": 3.0695480069962255
+          },
+          "segment_share_of_positives": 0.92018779342723,
+          "segment_share_of_rows": 0.443791329904482,
+          "forward_from_earlier_years": {
+            "focus_roc_auc": 0.5164286232146742,
+            "roc_auc": 0.7832872341716102,
+            "top_10_lift": 2.678024026512013,
+            "review_budget_curve": [
+              {
+                "fraction": 0.01,
+                "capacity": 41,
+                "positives_found": 10,
+                "positive_capture": 0.046948356807511735,
+                "lift_vs_random": 4.6753692889041565
+              },
+              {
+                "fraction": 0.02,
+                "capacity": 82,
+                "positives_found": 17,
+                "positive_capture": 0.07981220657276995,
+                "lift_vs_random": 3.974063895568533
+              },
+              {
+                "fraction": 0.05,
+                "capacity": 204,
+                "positives_found": 32,
+                "positive_capture": 0.15023474178403756,
+                "lift_vs_random": 3.0069041701187516
+              },
+              {
+                "fraction": 0.07,
+                "capacity": 286,
+                "positives_found": 46,
+                "positive_capture": 0.215962441314554,
+                "lift_vs_random": 3.0831281394661674
+              },
+              {
+                "fraction": 0.1,
+                "capacity": 408,
+                "positives_found": 57,
+                "positive_capture": 0.2676056338028169,
+                "lift_vs_random": 2.678024026512013
+              },
+              {
+                "fraction": 0.2,
+                "capacity": 817,
+                "positives_found": 96,
+                "positive_capture": 0.4507042253521127,
+                "lift_vs_random": 2.252417811643422
+              },
+              {
+                "fraction": 0.3,
+                "capacity": 1225,
+                "positives_found": 133,
+                "positive_capture": 0.6244131455399061,
+                "lift_vs_random": 2.0812072434607645
+              },
+              {
+                "fraction": 0.4,
+                "capacity": 1633,
+                "positives_found": 184,
+                "positive_capture": 0.863849765258216,
+                "lift_vs_random": 2.159888910930371
+              },
+              {
+                "fraction": 0.5,
+                "capacity": 2042,
+                "positives_found": 207,
+                "positive_capture": 0.971830985915493,
+                "lift_vs_random": 1.9431860506821537
+              }
+            ]
+          }
+        }
+      }
+    }
   },
   "coil_2000": {
     "dataset": {
@@ -146,6 +641,8 @@
     "COIL 2000 is a policy-ownership task, not fraud detection.",
     "Subgroup diagnostics are not fairness or legal certification.",
     "Simulated missingness does not reproduce every production data failure.",
-    "No dollar-value claim is supported without approved claim amounts, investigation costs, recoveries, and delayed outcomes."
+    "No dollar-value claim is supported without approved claim amounts, investigation costs, recoveries, and delayed outcomes.",
+    "Fraud labels cluster in multi-month blocks; label-quiet months in the 1996 holdout cap every model and make random-split scores non-comparable.",
+    "Inside the high-risk segment the fields barely separate fraud from non-fraud (ROC-AUC 0.52 forward, 0.55 with same-year labels on 1996), so a 3x top-decile lift on 1996 is not supported."
   ]
 }

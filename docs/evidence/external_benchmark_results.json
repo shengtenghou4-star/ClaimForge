@@ -13,14 +13,31 @@
   },
   "generated_at": "2026-07-19T07:02:22.387015+00:00",
   "limitations": [
-    "Historical 1994–1996 public benchmark, not a modern carrier portfolio.",
+    "Historical 1994\u20131996 public benchmark, not a modern carrier portfolio.",
     "Public release provenance is secondary to the original Angoss source.",
     "No reliable claim amount or recovery field is used, so no dollar-value claim is made.",
     "A future-year holdout does not prove transfer across carriers, products, or jurisdictions.",
     "Protected-class and subgroup review is outside this benchmark and remains required."
   ],
+  "local_additions": {
+    "added_at": "2026-11-21",
+    "models": [
+      "gradient_boosting_no_calendar"
+    ],
+    "note": "The gradient_boosting_no_calendar entry was computed locally from the checksum-verified public file (scikit-learn 1.9.1, pandas 3.0.5, numpy 2.5.3) with 300 bootstrap repetitions. The balanced_logistic and extra_trees entries are the earlier GitHub Actions results and were reproduced exactly in the same local run."
+  },
   "method": {
     "bootstrap_repetitions": 300,
+    "calendar_position_fields_excluded_from_champion": [
+      "Month",
+      "WeekOfMonth",
+      "DayOfWeek",
+      "DayOfWeekClaimed",
+      "MonthClaimed",
+      "WeekOfMonthClaimed"
+    ],
+    "champion_model": "gradient_boosting_no_calendar",
+    "champion_selection": "Specification chosen on 1994-1995 chronological development folds and frozen before the 1996 holdout was scored.",
     "identifier_fields_removed": [
       "PolicyNumber"
     ],
@@ -116,6 +133,50 @@
         "f1": 0.08664259927797834,
         "precision": 0.1875,
         "recall": 0.056338028169014086
+      }
+    },
+    "gradient_boosting_no_calendar": {
+      "average_precision": 0.15718401546860333,
+      "average_precision_95_ci": [
+        0.12558879097967784,
+        0.1945254196598691
+      ],
+      "brier_score": 0.0464258480626343,
+      "capacity_metrics": [
+        {
+          "capacity": 204,
+          "fraction": 0.05,
+          "fraud_capture": 0.15023474178403756,
+          "fraud_found": 32,
+          "lift_vs_random": 3.0069041701187516,
+          "precision": 0.1568627450980392
+        },
+        {
+          "capacity": 408,
+          "fraction": 0.1,
+          "fraud_capture": 0.2676056338028169,
+          "fraud_found": 57,
+          "lift_vs_random": 2.678024026512013,
+          "precision": 0.13970588235294118
+        },
+        {
+          "capacity": 817,
+          "fraction": 0.2,
+          "fraud_capture": 0.4507042253521127,
+          "fraud_found": 96,
+          "lift_vs_random": 2.252417811643422,
+          "precision": 0.1175030599755202
+        }
+      ],
+      "roc_auc": 0.7832872341716102,
+      "roc_auc_95_ci": [
+        0.7635280249691665,
+        0.8059805878733872
+      ],
+      "threshold_0_5": {
+        "f1": 0.06363636363636363,
+        "precision": 1.0,
+        "recall": 0.03286384976525822
       }
     }
   },
