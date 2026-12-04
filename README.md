@@ -1,13 +1,11 @@
 # ClaimForge 🛡️
 
-[![CI](https://github.com/shengtenghou4-star/7/actions/workflows/ci.yml/badge.svg)](https://github.com/shengtenghou4-star/7/actions/workflows/ci.yml)
-[![Automated Security Controls](https://github.com/shengtenghou4-star/7/actions/workflows/independent-audit.yml/badge.svg)](https://github.com/shengtenghou4-star/7/actions/workflows/independent-audit.yml)
-[![Historical Fraud Benchmark](https://github.com/shengtenghou4-star/7/actions/workflows/external-benchmark.yml/badge.svg)](https://github.com/shengtenghou4-star/7/actions/workflows/external-benchmark.yml)
-[![Evidence Suite](https://github.com/shengtenghou4-star/7/actions/workflows/validation-suite.yml/badge.svg)](https://github.com/shengtenghou4-star/7/actions/workflows/validation-suite.yml)
-[![Provider Benchmark](https://github.com/shengtenghou4-star/7/actions/workflows/provider-benchmark.yml/badge.svg)](https://github.com/shengtenghou4-star/7/actions/workflows/provider-benchmark.yml)
-[![Live Demo](https://img.shields.io/badge/live-demo-59d9ff)](https://shengtenghou4-star.github.io/7/)
-[![3-Minute Tour](https://img.shields.io/badge/watch-3--minute%20tour-59e3a7)](https://shengtenghou4-star.github.io/7/video.html)
-[![Evidence Boundaries](https://img.shields.io/badge/evidence-claims%20matrix-ffca69)](https://github.com/shengtenghou4-star/7/blob/main/docs/EVIDENCE_CLAIMS.md)
+[![CI](https://github.com/shengtenghou4-star/ClaimForge/actions/workflows/ci.yml/badge.svg)](https://github.com/shengtenghou4-star/ClaimForge/actions/workflows/ci.yml)
+[![Automated Security Controls](https://github.com/shengtenghou4-star/ClaimForge/actions/workflows/independent-audit.yml/badge.svg)](https://github.com/shengtenghou4-star/ClaimForge/actions/workflows/independent-audit.yml)
+[![Historical Fraud Benchmark](https://github.com/shengtenghou4-star/ClaimForge/actions/workflows/external-benchmark.yml/badge.svg)](https://github.com/shengtenghou4-star/ClaimForge/actions/workflows/external-benchmark.yml)
+[![Evidence Suite](https://github.com/shengtenghou4-star/ClaimForge/actions/workflows/validation-suite.yml/badge.svg)](https://github.com/shengtenghou4-star/ClaimForge/actions/workflows/validation-suite.yml)
+[![Provider Benchmark](https://github.com/shengtenghou4-star/ClaimForge/actions/workflows/provider-benchmark.yml/badge.svg)](https://github.com/shengtenghou4-star/ClaimForge/actions/workflows/provider-benchmark.yml)
+[![Evidence Boundaries](https://img.shields.io/badge/evidence-claims%20matrix-ffca69)](https://github.com/shengtenghou4-star/ClaimForge/blob/main/docs/EVIDENCE_CLAIMS.md)
 ![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12-blue)
 ![Version](https://img.shields.io/badge/version-0.6.0-orange)
 ![License](https://img.shields.io/badge/license-MIT-green)
@@ -23,8 +21,6 @@ ClaimForge answers three operating questions:
 > Which conclusions are actually supported by the available evidence?
 
 The repository runs without private data, paid APIs, or hidden services. Synthetic data demonstrates the complete operating architecture. Historical public data tests fraud ranking under chronological holdouts. Public Medicare-style claims test provider-level fraud ranking on unseen providers. A further insurance task tests whether the ranking pipeline transfers across tasks. None of these sources proves current carrier performance.
-
-**[Open the interactive demo →](https://shengtenghou4-star.github.io/7/)** · **[Watch the three-minute tour →](https://shengtenghou4-star.github.io/7/video.html)** · **[Inspect the evidence page →](https://shengtenghou4-star.github.io/7/validation.html)**
 
 ## Evidence at a glance
 
@@ -135,7 +131,7 @@ The original competition scored the number of policy owners found in a list of 8
 
 ClaimForge is one policy owner below the 2000 competition winner at the same official capacity. This is strong directly comparable evidence for the general ranking pipeline, not an additional fraud result. At a separate top-10% diagnostic cut, the model found 68 of 238 policy owners, or 2.86× random yield.
 
-See [Validation Suite](docs/VALIDATION_SUITE.md), [Evidence Claims Matrix](docs/EVIDENCE_CLAIMS.md), [locked evidence](docs/evidence/validation_suite_summary.json), and the [public evidence page](https://shengtenghou4-star.github.io/7/validation.html).
+See [Validation Suite](docs/VALIDATION_SUITE.md), [Evidence Claims Matrix](docs/EVIDENCE_CLAIMS.md), [locked evidence](docs/evidence/validation_suite_summary.json), and the [public evidence page](https://shengtenghou4-star.github.io/ClaimForge/validation.html).
 
 ## Complete operating loop
 
@@ -235,8 +231,6 @@ python scripts/validate_public_claims.py
 ```
 
 ## Review paths
-
-**Hiring manager:** [Interactive Demo](https://shengtenghou4-star.github.io/7/) · [Three-Minute Tour](https://shengtenghou4-star.github.io/7/video.html) · [Evidence Page](https://shengtenghou4-star.github.io/7/validation.html) · [Recruiter One-Pager](docs/RECRUITER_ONE_PAGER.md) · [Resume and Interview Proof](docs/RESUME_AND_INTERVIEW_PROOF.md)
 
 **Model reviewer:** [Validation Suite](docs/VALIDATION_SUITE.md) · [Evidence Claims Matrix](docs/EVIDENCE_CLAIMS.md) · [Economic Assumptions](docs/ECONOMIC_ASSUMPTIONS.md) · `modeling.py` · `backtesting.py` · `validation.py`
 

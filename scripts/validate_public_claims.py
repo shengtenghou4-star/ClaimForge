@@ -8,8 +8,6 @@ ROOT = Path(__file__).resolve().parents[1]
 
 PUBLIC_FILES = (
     "README.md",
-    "docs/RECRUITER_ONE_PAGER.md",
-    "docs/RESUME_AND_INTERVIEW_PROOF.md",
     "docs/VALIDATION_SUITE.md",
     "docs/PROVIDER_BENCHMARK.md",
     "docs/EVIDENCE_CLAIMS.md",
