@@ -1,5 +1,7 @@
 # ClaimForge 🛡️
 
+[Hugging Face · Browser demo](https://huggingface.co/spaces/shengtenghou4/claimforge)
+
 [![CI](https://github.com/shengtenghou4-star/ClaimForge/actions/workflows/ci.yml/badge.svg)](https://github.com/shengtenghou4-star/ClaimForge/actions/workflows/ci.yml)
 [![Automated Security Controls](https://github.com/shengtenghou4-star/ClaimForge/actions/workflows/independent-audit.yml/badge.svg)](https://github.com/shengtenghou4-star/ClaimForge/actions/workflows/independent-audit.yml)
 [![Historical Fraud Benchmark](https://github.com/shengtenghou4-star/ClaimForge/actions/workflows/external-benchmark.yml/badge.svg)](https://github.com/shengtenghou4-star/ClaimForge/actions/workflows/external-benchmark.yml)
