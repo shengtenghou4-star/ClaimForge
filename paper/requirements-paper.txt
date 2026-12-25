@@ -1,0 +1,11 @@
+# Direct paper dependencies for CPython 3.12.
+# A complete transitive freeze is produced and archived by the paper workflow.
+numpy==2.5.1
+pandas==3.0.3
+scipy==1.18.0
+scikit-learn==1.9.0
+xgboost==3.3.0
+lightgbm==4.6.0
+matplotlib==3.11.1
+PyYAML==6.0.3
+joblib==1.5.2

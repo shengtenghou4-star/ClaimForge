@@ -1,0 +1,106 @@
+name: ClaimForge Paper Follow-up
+
+on:
+  push:
+    branches:
+      - main
+      - "paper/**"
+    paths:
+      - "paper/**"
+      - "scripts/run_paper_experiments.py"
+      - "scripts/run_paper_followup.py"
+      - "scripts/run_external_benchmark.py"
+      - "scripts/run_validation_suite.py"
+      - "src/claimforge/validation.py"
+      - "tests/test_paper_experiments.py"
+      - "tests/test_paper_followup.py"
+      - ".github/workflows/paper-followup.yml"
+      - "pyproject.toml"
+  pull_request:
+    paths:
+      - "paper/**"
+      - "scripts/run_paper_experiments.py"
+      - "scripts/run_paper_followup.py"
+      - "scripts/run_external_benchmark.py"
+      - "scripts/run_validation_suite.py"
+      - "src/claimforge/validation.py"
+      - "tests/test_paper_experiments.py"
+      - "tests/test_paper_followup.py"
+      - ".github/workflows/paper-followup.yml"
+      - "pyproject.toml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: paper-followup-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  followup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      NUMEXPR_NUM_THREADS: "1"
+      PYTHONHASHSEED: "0"
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            paper/requirements-paper.txt
+            pyproject.toml
+      - name: Install paper environment
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r paper/requirements-paper.txt
+          pip install -e ".[dev]"
+      - name: Lint and test follow-up code
+        run: |
+          ruff check scripts/run_paper_followup.py tests/test_paper_followup.py
+          python -m py_compile scripts/run_paper_followup.py
+          pytest -q tests/test_paper_followup.py
+      - name: Run temporal and uncertainty follow-up
+        run: |
+          python scripts/run_paper_followup.py \
+            --output-dir artifacts/paper_followup \
+            --config paper/configs/core.yaml \
+            --data-manifest paper/data_manifest.json
+      - name: Validate follow-up evidence boundaries and outputs
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          root = Path("artifacts/paper_followup")
+          result = json.loads((root / "followup_results.json").read_text(encoding="utf-8"))
+          assert result["analysis_status"].startswith("post-development-holdout")
+          assert "not a new untouched confirmation" in result["evidence_boundary"]
+          required = [
+              root / "summary.md",
+              root / "tables/rolling_half_year.csv",
+              root / "tables/rolling_model_summary.csv",
+              root / "tables/suspect_feature_ablation.csv",
+              root / "tables/paired_model_differences.csv",
+              root / "tables/temporal_calibration.csv",
+              root / "tables/subgroup_bootstrap_intervals.csv",
+          ]
+          missing = [str(path) for path in required if not path.exists() or path.stat().st_size == 0]
+          if missing:
+              raise SystemExit(f"Missing or empty follow-up outputs: {missing}")
+          print("Validated post-holdout labeling, rolling windows, calibration, and uncertainty outputs")
+          PY
+      - name: Upload follow-up evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: claimforge-paper-followup
+          path: artifacts/paper_followup
+          if-no-files-found: warn
+          retention-days: 90

@@ -1,0 +1,30 @@
+\section{Discussion}
+\subsection{Evaluation Design Dominates Algorithm Choice}
+The central empirical contrast is scale. Differences among random forest, Extra Trees, XGBoost, and LightGBM on strict 1996 data were close to zero and statistically unresolved. Restoring one timing-uncertain field increased ROC-AUC by 0.130 and top-decile lift by 0.611$\times$. Removing generator sentinels from the synthetic benchmark reduced an apparently strong 3.022$\times$ lift to 0.985$\times$. These changes are an order of magnitude more consequential than selecting a different competitive tree ensemble.
+
+This finding explains why unusually strong public-benchmark results should not immediately be treated as modeling breakthroughs. A result may be correct for the stored table yet invalid for the intended decision. The minimum scientific object is therefore not ``dataset + algorithm'' but ``dataset + label mechanism + prediction timestamp + feature manifest + split protocol + operational metric.''
+
+\subsection{What Moderate Discrimination Means Operationally}
+An AUC near 0.64 is neither impressive by generic leaderboard standards nor useless for triage. In a 5.22\% prevalence portfolio, the strict XGBoost top decile raised precision to 8.09\% and found 15.49\% of positives. A small 1\% queue achieved high lift but captured fewer than 5\% of frauds. Whether this is valuable depends on investigator capacity, case value, review cost, false-positive burden, and the value of additional information collected after referral.
+
+The half-year results also show why annual averages are insufficient. A model with positive pooled performance can have a future window with below-random queue yield. Monitoring should therefore include worst-window or recent-window lift, not only cumulative AUC. Random forest's greater stability in this small study may be more operationally attractive than XGBoost's slightly higher selected-period AP, but that comparison is exploratory and should be tested prospectively.
+
+\subsection{A Practical Validation Checklist}
+The evidence suggests a minimum checklist for fraud-triage studies:
+\begin{enumerate}[leftmargin=*]
+    \item Define the referral timestamp and create a field-level availability manifest.
+    \item Separate model selection, probability calibration, and final temporal evaluation.
+    \item Report AP and fixed-budget precision, capture, and lift alongside ROC-AUC.
+    \item Quantify paired uncertainty; do not name a champion from tiny holdout differences.
+    \item Test repeated missingness masks, recent rolling windows, and calibration drift.
+    \item Audit suspicious categories, impossible values, duplicates, and generator signatures before claiming external robustness.
+    \item Separate fraud-count ranking from amount-aware economic ranking and disclose all cost assumptions.
+    \item Treat subgroup results as uncertainty-aware diagnostics unless the data and legal context support a formal fairness analysis.
+\end{enumerate}
+
+The checklist is intentionally model-agnostic. Adaptive or graph-based methods should pass the same evidence requirements.
+
+\subsection{Implications for Public Fraud Benchmarks}
+Public insurance-fraud data are scarce, which encourages repeated reuse of a small number of historical or synthetic datasets. Reuse makes hidden assumptions more dangerous: a field can become accepted as an input without a documented timestamp, and a generator artifact can become a benchmark ``signal.'' Immutable hashes and fixed code are necessary for reproducibility, but they reproduce both valid and invalid assumptions. Artifact auditing and prediction-time documentation must therefore be part of the benchmark itself.
+
+The negative Vehicle Claims result is scientifically useful precisely because it was not discarded. A positive benchmark replication would have strengthened a transfer narrative; the audit instead changed the contribution to benchmark credibility. Publishing such negative evidence can reduce false confidence and guide the design of future synthetic benchmarks, where anomalies should reflect realistic joint distributions rather than deterministic impossible-value markers.

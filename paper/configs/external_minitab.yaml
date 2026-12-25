@@ -1,0 +1,133 @@
+experiment_id: claimforge-external-minitab-v0.1
+protocol_status: prespecified_after_metadata_audit
+audit_disclosure: >-
+  The official CSV was opened before this protocol to verify schema, row and column
+  counts, malformed values, label prevalence, and date coverage. No predictive model,
+  feature screen, or model-specific test result was computed before this protocol was
+  committed. This is therefore a prespecified-after-audit external test, not a blind
+  preregistration.
+source:
+  landing_page: https://support.minitab.com/en-us/datasets/getting-started-guide-data-sets/insurance-fraud-data/
+  csv_url: https://support.minitab.com/en-us/datasets/media/generated-content/datasets/insurance_fraud_data.csv
+  sha256: 3bca83a3ebe5dc7cdf894f6f548045753ddf8da9c3e824ecfa61d8db0669d1bb
+  expected_rows: 12002
+  expected_columns: 29
+  provider: Minitab Data Set Library
+  provenance: vendor demonstration dataset; original carrier and generation process are not documented
+  license_status: no explicit dataset license found on the official download page
+cleaning:
+  missing_marker: "*"
+  target_column: fraud_reported
+  positive_label: Y
+  date_column: claim_date
+  drop_missing_target: true
+  drop_invalid_date: true
+  require_unique_claim_number: true
+  cast_as_numeric:
+    - marital_status
+    - witness_present
+    - age_of_vehicle
+    - injury_claim
+  cast_as_categorical:
+    - zip_code
+split:
+  train_start: 2023-01-01
+  train_end: 2023-06-30
+  selection_start: 2023-07-01
+  selection_end: 2023-12-31
+  test_start: 2024-01-01
+  test_end: 2024-12-31
+  selection_metric: average_precision
+random_seed: 42
+training_seeds: [11, 23, 42, 71, 101]
+bootstrap_seed: 20260720
+bootstrap_repetitions: 1000
+capacity_fractions: [0.01, 0.05, 0.10, 0.20]
+models:
+  - logistic_regression
+  - random_forest
+  - extra_trees
+  - xgboost
+  - lightgbm
+feature_sets:
+  strict_intake:
+    role: primary
+    description: >-
+      Customer, policy, vehicle, and incident descriptors plausibly available when a
+      claim is first reported. Claim amounts, liability assessment, processing duration,
+      and form-defect counts are excluded because their timing is undocumented.
+    exclude:
+      - claim_number
+      - claim_date
+      - fraud_reported
+      - total_claim
+      - injury_claim
+      - liab_prct
+      - days_open
+      - form_defects
+  opening_amounts:
+    role: timing_sensitivity
+    description: Adds reported total and injury claim amounts while retaining the strict exclusions for later processing fields.
+    exclude:
+      - claim_number
+      - claim_date
+      - fraud_reported
+      - liab_prct
+      - days_open
+      - form_defects
+  opening_assessment:
+    role: timing_sensitivity
+    description: Adds claim amounts, liability percentage, and form defects; excludes only duration and identifiers/outcome.
+    exclude:
+      - claim_number
+      - claim_date
+      - fraud_reported
+      - days_open
+  post_process_upper_bound:
+    role: invalid_for_primary_triage
+    description: Includes days open and all non-identifier fields as an optimistic post-process upper bound.
+    exclude:
+      - claim_number
+      - claim_date
+      - fraud_reported
+  demographic_reduced:
+    role: allocation_sensitivity
+    description: Strict intake set without sex, marital status, income, education, property status, or ZIP code.
+    exclude:
+      - claim_number
+      - claim_date
+      - fraud_reported
+      - total_claim
+      - injury_claim
+      - liab_prct
+      - days_open
+      - form_defects
+      - gender
+      - marital_status
+      - annual_income
+      - high_education
+      - property_status
+      - zip_code
+calibration:
+  methods: [none, sigmoid, isotonic]
+  fit_window: selection
+subgroup_attributes:
+  - gender
+  - property_status
+  - accident_site
+  - channel
+  - vehicle_category
+economic_sensitivity:
+  amount_column: total_claim
+  amount_evidence: value supplied by an undocumented vendor demonstration dataset and excluded from the primary prediction features
+  review_costs: [50, 100, 250, 500]
+  recovery_rates: [0.25, 0.50, 0.75]
+reporting:
+  call_real_carrier_validation: false
+  call_blind_preregistration: false
+  call_external_fraud_target_replication: true
+  call_realized_economic_value: false
+  primary_claim: >-
+    This test evaluates whether timing-aware ranking and calibration findings reproduce
+    on an independently structured fraud-target demonstration dataset. Its undocumented
+    provenance prevents claims about real-carrier generalization.

@@ -1,0 +1,153 @@
+\section{Results}
+\subsection{Model Selection and Future-Period Evaluation}
+Average-precision values in the 1995 selection period were tightly clustered: XGBoost 0.0795, logistic regression 0.0784, random forest 0.0779, LightGBM 0.0758, and Extra Trees 0.0753. XGBoost was therefore selected by the prespecified rule, but the small margins already warned against an algorithmic-champion narrative.
+
+Table~\ref{tab:model} reports 1996 performance. The selected strict XGBoost model achieved ROC-AUC 0.6402 (95\% bootstrap CI 0.6069--0.6719), average precision 0.1020 (95\% CI 0.0769--0.1349), and Brier score 0.1683 before prospective recalibration. The 1996 prevalence was 5.22\%, so average precision approximately doubled the random baseline. The permutation-null $p$-values were 0.00020 for ROC-AUC, 0.00020 for average precision, and 0.0090 for top-decile lift. The strict model contains real signal, but the effect is moderate.
+
+\begin{table}[t]
+\centering
+\caption{FraudOracle 1996 Strict-Feature Model Results}
+\label{tab:model}
+\footnotesize
+\begin{tabular}{lrrrr}
+\toprule
+Model & ROC-AUC & AP & Brier & Lift@10\% \\
+\midrule
+Logistic regression & 0.619 & 0.079 & 0.207 & 1.269 \\
+Random forest & \textbf{0.642} & 0.090 & \textbf{0.061} & \textbf{1.785} \\
+Extra Trees & 0.639 & 0.086 & 0.067 & 1.691 \\
+XGBoost$^{\dagger}$ & 0.640 & \textbf{0.102} & 0.168 & 1.550 \\
+LightGBM & 0.640 & 0.097 & 0.124 & 1.597 \\
+\bottomrule
+\multicolumn{5}{l}{\scriptsize $^{\dagger}$Selected on 1995 AP; bold values are descriptive only.}
+\end{tabular}
+\end{table}
+
+Pairwise comparisons reinforce this interpretation. XGBoost's ROC-AUC difference versus LightGBM was 0.0003 (95\% CI $-0.0138$ to 0.0144), versus Extra Trees 0.0011 (95\% CI $-0.0185$ to 0.0200), and versus random forest $-0.0015$ (95\% CI $-0.0196$ to 0.0161). XGBoost exceeded logistic regression by 0.0215 (95\% CI 0.0064--0.0371) in ROC-AUC and by 0.0235 (95\% CI 0.0055--0.0395) in average precision, but its top-decile lift advantage over logistic regression was not statistically resolved. Evaluation choices matter more than the distinction among the nonlinear ensembles.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\columnwidth]{confirmation_roc.png}
+    \caption{ROC curves on the 1996 strict-feature confirmation set. Tree ensembles are nearly indistinguishable in global discrimination.}
+    \label{fig:roc}
+\end{figure}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\columnwidth]{confirmation_pr.png}
+    \caption{Precision--recall curves on the same 1996 claims. Average precision is more sensitive than ROC-AUC to the low event rate.}
+    \label{fig:pr}
+\end{figure}
+
+\subsection{Budget-Constrained Queue Yield}
+At a 10\% budget, strict XGBoost reviewed 408 claims and found 33 of 213 fraud labels, for precision 8.09\%, capture 15.49\%, and lift 1.550$\times$. At 1\%, the same model found 10 frauds in 41 claims, producing 4.675$\times$ lift but only 4.69\% capture. At 20\%, lift declined to 1.314$\times$ while capture increased to 26.29\%. Thus, high lift at a very small queue does not imply broad coverage, and a larger queue produces diminishing enrichment.
+
+Figure~\ref{fig:budget} shows the capacity curves for all candidates. Model rankings vary by budget: LightGBM had the strongest 1\% lift, random forest the strongest 10\% lift, and Extra Trees the strongest 20\% lift. This variation is operationally important because model choice based on a single global metric can be misaligned with the actual review capacity.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\columnwidth]{budget_lift.png}
+    \caption{Lift over random as the reviewed fraction increases. Performance differences depend on the operational budget.}
+    \label{fig:budget}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{Strict XGBoost Yield by Review Budget}
+\label{tab:budget}
+\footnotesize
+\begin{tabular}{rrrrr}
+\toprule
+Budget & Reviewed & Frauds found & Capture & Lift \\
+\midrule
+1\% & 41 & 10 & 4.69\% & 4.675 \\
+5\% & 204 & 17 & 7.98\% & 1.597 \\
+10\% & 408 & 33 & 15.49\% & 1.550 \\
+20\% & 817 & 56 & 26.29\% & 1.314 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Feature-Timing Sensitivity}
+The most important result is not a model comparison. Restoring \texttt{Fault} while retaining the other post-intake exclusions increased XGBoost ROC-AUC from 0.6402 to 0.7701, average precision from 0.1020 to 0.1445, and top-decile lift from 1.550 to 2.161. The paired differences were 0.1299 in ROC-AUC (95\% CI 0.1159--0.1442), 0.0425 in average precision (95\% CI 0.0270--0.0574), and 0.6108$\times$ in top-decile lift (95\% CI 0.3277--1.0336). All paired empirical two-sided $p$-values were at most 0.002.
+
+Adding \texttt{RepNumber} and \texttt{NumberOfSuppliments} on top of \texttt{Fault} did not improve the global result and reduced top-decile lift to 1.691. The performance jump is therefore localized to \texttt{Fault}, not a generic effect of adding columns. Across 1994--1996, the fraud rate was 6.99--8.70\% when the policy holder was recorded at fault and 0.62--1.04\% when a third party was at fault; smoothed odds ratios were 8.6--11.3. This persistent association explains predictive strength but does not establish legitimate intake-time availability.
+
+\begin{table}[t]
+\centering
+\caption{XGBoost Feature-Timing Sensitivity on 1996}
+\label{tab:timing}
+\footnotesize
+\begin{tabular}{lrrrr}
+\toprule
+Feature boundary & Features & ROC-AUC & AP & Lift@10\% \\
+\midrule
+Strict intake & 27 & 0.640 & 0.102 & 1.550 \\
+Strict + \texttt{Fault} & 28 & \textbf{0.770} & \textbf{0.145} & \textbf{2.161} \\
+All non-identifier & 30 & 0.767 & 0.142 & 1.691 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\columnwidth]{feature_timing_auc.png}
+    \caption{One timing-uncertain field changes ROC-AUC far more than switching among competitive tree algorithms.}
+    \label{fig:timing}
+\end{figure}
+
+\subsection{Temporal Stability and Calibration}
+Annual performance concealed substantial within-year instability. Across four rolling half-year tests, XGBoost ROC-AUC ranged from 0.5276 to 0.6957 and top-decile lift from 0.908$\times$ to 2.278$\times$. In 1995H2 the XGBoost queue was slightly worse than random at the 10\% cut, although the pooled 1996 result was positive. Random forest was the most stable candidate in this exploratory comparison, with mean ROC-AUC 0.6430, minimum ROC-AUC 0.5848, mean top-decile lift 1.463$\times$, and minimum top-decile lift 1.048$\times$.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\columnwidth]{rolling_lift.png}
+    \caption{Rolling top-decile lift. An acceptable annual average can hide a period with below-random investigation yield.}
+    \label{fig:rolling}
+\end{figure}
+
+Class-weighted raw scores were poorly calibrated. In a prospective track, the base XGBoost model was trained on 1994, the calibrator was fitted on 1995, and evaluation occurred on 1996. Platt scaling preserved ROC-AUC 0.6565 and average precision 0.1018 while reducing Brier score from 0.1394 to 0.0489 and log loss from 0.4189 to 0.1996. Isotonic calibration reached Brier 0.0487 but reduced ROC-AUC to 0.6507 and average precision to 0.0954 because stepwise mapping introduced ties. The operational recommendation is therefore temporal Platt calibration when probabilities, rather than only rank order, are required.
+
+\begin{table}[t]
+\centering
+\caption{Prospective Temporal Calibration on FraudOracle}
+\label{tab:calibration}
+\footnotesize
+\begin{tabular}{lrrrr}
+\toprule
+Method & ROC-AUC & AP & Brier & Log loss \\
+\midrule
+None & 0.6565 & 0.1018 & 0.1394 & 0.4189 \\
+Platt & 0.6565 & 0.1018 & 0.0489 & \textbf{0.1996} \\
+Isotonic & 0.6507 & 0.0954 & \textbf{0.0487} & 0.2016 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\columnwidth]{calibration.png}
+    \caption{Prospective calibration fitted on 1995 and assessed on 1996. Platt scaling materially improves probability reliability without changing rank order.}
+    \label{fig:calibration}
+\end{figure}
+
+\subsection{External Fraud-Target Replication}
+The prespecified Minitab external protocol selected LightGBM on the 2023 selection window. On 5,897 records from 2024, including 1,474 positives (25.00\% prevalence), the strict model achieved ROC-AUC 0.6452, average precision 0.4200, and 1.8647$\times$ top-decile lift, finding 275 positives in 590 reviewed records. Across five seeds, ROC-AUC ranged from 0.6422 to 0.6465 and top-decile lift from 1.858 to 1.946.
+
+Adding reported claim amounts, liability assessment, form defects, or processing duration did not improve the strict result. Out-of-time sigmoid calibration reduced Brier score from 0.2014 to 0.1708, equal-width ECE from 0.1431 to 0.0410, and equal-mass ECE from 0.1429 to 0.0311 while preserving ranking. The replication supports moderate discrimination and budget enrichment on a different schema. It does not establish modern-carrier generalization because the file is a demonstration dataset with undocumented origin and generation process.
+
+Removing gender, marital status, income, education, property status, and ZIP code reduced ROC-AUC from 0.6452 to 0.5186. This result is not a recommendation to use protected or socioeconomic proxies. It instead exposes a governance trade-off: some apparent predictive signal may be concentrated in variables whose use requires legal, fairness, and business review that the public data cannot support.
+
+\subsection{Synthetic Benchmark Artifact Collapse}
+The frozen Vehicle Claims evaluation initially appeared to provide strong cross-dataset support. XGBoost achieved ROC-AUC 0.6265, average precision 0.4008 at 13.02\% prevalence, and 3.022$\times$ top-decile lift. Logistic regression and LightGBM produced similar lift. All three models achieved 100\% precision in the top 1\%, an unusually strong and suspicious agreement.
+
+The post-hoc audit found 496 test rows with conspicuous generator values, including a 999-litre engine, wooden body type, negative mileage, zero doors, at least ten seats, hydrogen fuel, hybrid gearbox, and the color \texttt{gelb}. Every sentinel row was positive, and every top-1\% selection by all three models was a sentinel row. After removing these rows, XGBoost ROC-AUC was 0.5032, average precision 0.1019 at 10.12\% prevalence, and top-decile lift 0.9846. Logistic regression and LightGBM likewise returned to approximately random performance.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\columnwidth]{artifact_collapse.png}
+    \caption{A frozen chronological benchmark can still be invalid. Apparent top-decile lift collapses after generator-specific sentinel rows are removed.}
+    \label{fig:artifact}
+\end{figure}
+
+The cleaned estimate is diagnostic, not a new untouched confirmation test: the rule was developed after seeing the frozen result and changes the target population. Nevertheless, the before--after contrast establishes that the positive external signal was almost entirely generator-artifact dependent. The post-repair upper-bound feature set reached ROC-AUC 0.999993, providing a second warning that time-invalid fields can make a benchmark nearly trivial.

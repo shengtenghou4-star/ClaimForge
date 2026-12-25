@@ -1,0 +1,29 @@
+\section{Synthesis of Evaluation Effects}
+The experiments permit a direct comparison of the scale of common evaluation choices. Table~\ref{tab:effects} expresses the major changes on their native metrics. The spread among the four nonlinear tree models on the strict FraudOracle holdout was only 0.0026 ROC-AUC from minimum to maximum. By contrast, restoring \texttt{Fault} increased ROC-AUC by 0.1299, removing synthetic sentinels decreased Vehicle Claims XGBoost ROC-AUC by 0.1233, and prospective Platt scaling reduced Brier error by 0.0906. At the queue level, the \texttt{Fault} assumption changed top-decile lift by 0.611$\times$, while the synthetic artifact audit changed it by $-2.038\times$.
+
+\begin{table*}[t]
+\centering
+\caption{Scale of Modeling and Evaluation Effects}
+\label{tab:effects}
+\footnotesize
+\begin{tabular}{lllll}
+\toprule
+Change & Dataset & Metric & Estimated effect & Interpretation \\
+\midrule
+Best vs. worst strict nonlinear tree & FraudOracle 1996 & ROC-AUC & 0.0026 spread & Algorithm choice among competitive ensembles \\
+Restore timing-uncertain \texttt{Fault} & FraudOracle 1996 & ROC-AUC & +0.1299 & Prediction-time boundary \\
+Restore timing-uncertain \texttt{Fault} & FraudOracle 1996 & Lift@10\% & +0.611$\times$ & Queue-yield sensitivity \\
+20\% MCAR missingness & FraudOracle 1996 & Mean ROC-AUC & $-0.0324$ & Data-availability degradation \\
+Platt calibration & FraudOracle 1996 & Brier & $-0.0906$ & Probability reliability, rank unchanged \\
+Remove generator sentinels & Vehicle Claims & ROC-AUC & $-0.1233$ & Benchmark-construction artifact \\
+Remove generator sentinels & Vehicle Claims & Lift@10\% & $-2.038\times$ & Apparent external success disappears \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Two implications follow. First, the main scientific uncertainty is not which modern tree implementation wins by a few thousandths of AUC; it is whether the recorded table represents the information and population claimed. Second, model monitoring should decompose ranking, calibration, data availability, and benchmark validity. A model can remain rank-stable while its probabilities become unusable, or appear externally strong while exploiting a generator signature.
+
+The similar strict AUC values on FraudOracle and the Minitab data should also be interpreted cautiously. They do not show that one fitted model transfers across datasets: the schemas, prevalences, and selected algorithms differ. They show only that two independently structured fraud-target evaluations support the same qualitative conclusion---moderate discrimination with meaningful but capacity-dependent enrichment. This is replication of an evaluation finding, not transport of a predictor.
+
+\subsection{Threat Taxonomy}
+The study distinguishes five threats that are often collapsed into the word ``leakage.'' \emph{Split leakage} uses future rows or duplicate entities during training. \emph{Prediction-time leakage} uses a field unavailable at referral. \emph{Protocol leakage} adapts models or claims after viewing the final holdout. \emph{Generator leakage} embeds labels in synthetic or preprocessing artifacts. \emph{Selective-label bias} makes observed outcomes depend on historical decisions. Different controls address each threat: entity-overlap tests do not validate field timing, and a frozen split does not detect generator sentinels. The repository therefore records separate checks rather than a single binary ``no leakage'' assertion.

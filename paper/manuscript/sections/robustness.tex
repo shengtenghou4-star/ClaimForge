@@ -1,0 +1,24 @@
+\section{Robustness, Subgroups, and Decision Objectives}
+\subsection{Missingness, Noise, and Shift}
+At 20\% MCAR missingness, mean ROC-AUC declined from 0.640 to 0.608 and mean top-decile lift from 1.550 to 1.334; across five masks, ROC-AUC ranged from 0.595 to 0.624 and lift from 1.081 to 1.691. Targeted missingness was less damaging at the same fraction (mean ROC-AUC 0.615 and lift 1.485), whereas blockwise missingness was volatile: at 20\%, ROC-AUC ranged from 0.505 to 0.664 and lift from 0.940 to 1.879. At 30\% block missingness, the mean ROC-AUC was 0.589 with individual runs below 0.50.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\columnwidth]{missingness_auc.png}
+    \caption{Repeated missing-data stress tests. Shaded ranges show substantial mask-to-mask variability, especially under blockwise missingness.}
+    \label{fig:missing}
+\end{figure}
+
+Input noise up to 20\% produced mean ROC-AUC near 0.62--0.63 and did not consistently reduce top-decile lift. Numeric shifts up to one training standard deviation left ROC-AUC near 0.64, but average precision declined from 0.102 to 0.085 at the largest shift and the score population-stability index rose to 0.103. Prevalence resampling preserved ROC-AUC near 0.64, while average precision changed mechanically with the event rate. This confirms why cross-dataset AP values cannot be compared without their prevalence context.
+
+Across five XGBoost seeds on the strict 1996 task, ROC-AUC ranged from 0.6288 to 0.6402 and top-decile lift from 1.269 to 1.550. Seed variation is smaller than the \texttt{Fault} timing effect but large enough to matter at a fixed operational cut.
+
+\subsection{Subgroup Diagnostics}
+The subgroup results are descriptive, not fairness certification. On FraudOracle, the XGBoost top-decile selection rate was about 11.1\% for men and 4.6\% for women; however, the female subgroup contained only 26 positive cases, producing wide intervals. Rural claims were selected more often than urban claims, and all-perils policies were selected much more frequently than liability policies. Liability policies contained only ten fraud labels and none were selected at the global top-decile cut. Similar patterns appeared for random forest.
+
+These differences can arise from prevalence, feature distribution, model ranking, or historical labeling policy. They cannot be interpreted as unlawful disparate treatment from these data. The practical implication is narrower: a deployment review should report group-specific selection, true-positive, and false-positive rates with uncertainty, suppress unstable cells, and investigate whether a variable is a protected attribute or proxy before use.
+
+\subsection{Fraud Count Versus Amount-Aware Value}
+The semi-synthetic experiments show a systematic objective trade-off. Probability ranking generally found more fraud cases at a fixed queue size. Expected-value ranking often recovered more simulated claim value, particularly when claim amount was weakly or negatively correlated with fraud risk, but it could find substantially fewer fraudulent cases. For example, under one FraudOracle scenario at a 10\% budget, probability ranking found 33 frauds while expected-value ranking found 22, yet the latter produced higher simulated recovery because selected cases were larger.
+
+The Minitab demonstration data produced the same qualitative trade-off using its supplied \texttt{total\_claim} field. The result should not be read as insurer ROI: the source provenance is undocumented, recoveries are assumed, and review costs are scenario parameters. It instead demonstrates that ``best fraud model'' is not well-defined without a declared objective. Count yield, value capture, calibration, and legal constraints can favor different rankings.

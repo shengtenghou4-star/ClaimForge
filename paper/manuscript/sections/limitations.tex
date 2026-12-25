@@ -1,0 +1,8 @@
+\section{Limitations}
+FraudOracle is historical 1994--1996 data from a secondary public release and cannot establish modern-carrier validity. Its feature timestamps are incomplete, which motivates the strict boundary but prevents definitive classification of \texttt{Fault} as post-referral leakage. The first FraudOracle future-period run was not an externally registered study; later analyses are explicitly post-holdout and exploratory.
+
+The Minitab file is presented as a demonstration dataset with undocumented carrier, sampling, and generation processes. Its 25\% test prevalence is much higher than FraudOracle's 5.22\%, so AP and queue precision are not directly comparable. The Vehicle Claims sentinel filter was designed after the frozen result and changes the target population; cleaned metrics are diagnostic rather than confirmatory. COIL predicts policy ownership, not fraud.
+
+Observed fraud labels may be selectively produced by historical investigation policy. We cannot identify investigation propensity, delayed label maturation, investigator identity, or undetected fraud. Subgroup analyses do not establish fairness or legal compliance. Monetary experiments use simulated or demonstration amounts and assumed costs and recoveries. Finally, the work evaluates tabular models; relational, text, image, and investigator-interaction data may contain substantial additional signal.
+
+A carrier pilot would require time-stamped feature creation and revision histories, investigation assignments, review cost, claim amount, recovery, delayed outcomes, appeal or adjudication status, and governance review. Only such a study can establish production utility.

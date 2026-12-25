@@ -1,0 +1,38 @@
+{
+  "manifest_version": "1.0",
+  "datasets": {
+    "fraud_oracle": {
+      "role": "primary historical fraud benchmark",
+      "source": "Figshare article 24994233",
+      "doi": "10.6084/m9.figshare.24994233.v1",
+      "license": "CC BY 4.0",
+      "expected_rows": 15420,
+      "expected_columns_after_unnamed_drop": 33,
+      "expected_positive_rows": 923,
+      "expected_years": [1994, 1995, 1996],
+      "sha256": "8b6aa59764ef4f8b058598d3e8f325ef3623f52f4b1cd4ef946baebb5ccfa9a6",
+      "limitations": [
+        "historical 1994-1996 data",
+        "secondary public release rather than original carrier delivery",
+        "no reliable claim amount, investigation cost, recovery amount, or delayed outcome",
+        "feature availability at intake must be constrained by the paper feature manifest"
+      ]
+    },
+    "coil_2000": {
+      "role": "secondary cross-task insurance ranking benchmark",
+      "source": "UCI Machine Learning Repository",
+      "doi": "10.24432/C5630S",
+      "license": "CC BY 4.0",
+      "expected_train_rows": 5822,
+      "expected_test_rows": 4000,
+      "expected_features": 85,
+      "expected_test_positive_rows": 238,
+      "archive_sha256": "f5b5b1be439e0d8a058628d5a06e2851300dfa5be5fae968403907fb2e770720",
+      "limitations": [
+        "target is caravan-policy ownership, not fraud",
+        "supports cross-task ranking robustness only",
+        "must not be described as external fraud validation"
+      ]
+    }
+  }
+}
